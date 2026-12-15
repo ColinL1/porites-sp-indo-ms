@@ -9,4 +9,6 @@ agp: ../data/results_v1.2/release_curation/Porites_sp_v1.2/genome/Porites_sp._In
 # ONT reads of the same individual (Porechop-trimmed); link them to ../data/ont_reads.fastq.gz
 reads: ../data/ont_reads.fastq.gz
 min_scaffold_len: 10000000
+# Twisst robustness grid (07): Plutea2, valid outgroup under both the ASTRAL and the ML species tree
+robustness_outgroup: Plutea2
 outdir: results/Porites_sp_v1_2_nf
