@@ -50,8 +50,15 @@ Each pipeline folder has the same layout:
 | `params/*.yaml` | run settings (inputs, output folder) |
 | `nextflow.config` | defaults, profiles, error handling, run reports |
 | `process_resources.config` | cpus, memory and time per process |
-| `plots/` | manuscript figures and tables from the results (`plots/run_all.sh`) |
+| `plots/` | standalone figures and tables from the results (`plots/run_all.sh`) |
 | `archive/` | earlier runs (not tracked) |
 
-`shared/plots/setup.R` holds what all figure scripts share: names, colours and plot functions. Results,
+`shared/scripts/setup.R` holds what all figure scripts share: names, colours and plot functions. The
+multi-panel manuscript figures are glued from the analysis panels by one script, after each `plots/run_all.sh`:
+
+```bash
+conda run -n r_env_DESeq2 Rscript shared/scripts/make_composites.R   # -> shared/plots/composite_1a ... composite_S1
+```
+
+Legend notes of the composites: `shared/plots/captions.md`. Results,
 `data/` and the `docs/` folders are not tracked.
