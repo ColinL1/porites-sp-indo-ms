@@ -1,9 +1,9 @@
 #!/usr/bin/env Rscript
 # Twisst topology weights of the quartet (Porites sp. Indonesia, P. lobata, P. harrisoni, outgroup):
-#   along: T1 - T2 weight difference along the genome for the along_outgroup (P. cylindrica: most windows, and the
-#          outgroup of the robustness grid), 1 Mb bins on the concatenated scaffold axis
+#   along: T1 - T2 weight difference along the genome for the along_outgroup (P. lutea: an outgroup in both species
+#          trees, and the outgroup of the robustness grid), 1 Mb bins on the concatenated scaffold axis
 #   mean weights (one panel, stacked bars): per outgroup at default settings (06_twisst/twisst_summary.tsv)
-#   above the robustness grid (07_twisst_robustness, P. cylindrica outgroup)
+#   above the robustness grid (07_twisst_robustness, P. lutea outgroup)
 # Topologies: T1 = target with P. lobata, T2 = target with P. harrisoni, T3 = the species tree
 # (P. lobata with P. harrisoni). Colours as in the ancestry painting (P. lobata blue, P. harrisoni red).
 # "along" shows the directional signal of introgression, T1 - T2 per bin, rather than the three weights,
@@ -18,7 +18,7 @@ args <- commandArgs(trailingOnly = TRUE)
 res <- args[1]; prefix <- args[2]
 bin_size <- 1e6
 min_windows <- 3   # bins with fewer Twisst windows are left empty
-along_outgroup <- "Pcylindrica1"
+along_outgroup <- "Plutea2"
 
 topo_lab <- c(T1 = "P. sp. Indonesia + P. lobata", T3 = "P. lobata + P. harrisoni",
               T2 = "P. sp. Indonesia + P. harrisoni")
@@ -100,7 +100,7 @@ pAlongV <- ggplot(diff) +
 ## ---- mean topology weights as stacked bars: the three weights of each run as shares of 100 %
 # (the weights sum to ~1; dividing by the sum only absorbs rounding). Top: one bar per outgroup at the
 # default settings (06_twisst/twisst_summary.tsv). Bottom: the robustness grid (07_twisst_robustness,
-# P. cylindrica outgroup), one column per representation of the new genome, rows by window size with NJ
+# P. lutea outgroup), one column per representation of the new genome, rows by window size with NJ
 # above ML. Segments blue | grey | red, labelled with their rounded percentage; dashed lines at 1/3 and
 # 2/3 = where the boundaries would be if the three topologies were equally frequent.
 default_lab <- "Outgroups (default settings)"
@@ -144,8 +144,8 @@ pGridBar <- ggplot(rob_sh, aes(x = share, y = method)) + bar_layers() +
   labs(x = "Share of topology weight (%)", y = NULL) +
   theme(strip.placement = "outside", strip.text.y.left = element_text(angle = 0, hjust = 1),
         panel.spacing.y = unit(1.2, "mm"), panel.spacing.x = unit(5, "mm"))
-# relative heights of the two parts: number of bars (3 outgroups; 4 window sizes x 2 methods) plus strips
-bars_heights <- c(3 + 1.2, 8 + 2.6)
+# relative heights of the two parts: number of bars (one per outgroup; 4 window sizes x 2 methods) plus strips
+bars_heights <- c(length(outgroups) + 1.2, 8 + 2.6)
 
 # the two parts stacked; the topology key collected (`legend_theme`: its position; `extra`: text size)
 mean_weight_bars <- function(p_out, p_grid, heights, legend_theme, extra = theme())
