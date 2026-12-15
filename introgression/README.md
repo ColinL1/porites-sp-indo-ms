@@ -58,5 +58,5 @@ results/Porites_sp_v1_2_nf/
 └── pipeline_info/            run reports
 ```
 
-Manuscript figures: `plots/run_all.sh`. Inputs, panel columns, tool versions and settings:
+Manuscript figures: `plots/run_all.sh` (composites: `shared/scripts/make_composites.R`). Inputs, panel columns, tool versions and settings:
 [docs/pipeline.md](docs/pipeline.md).
