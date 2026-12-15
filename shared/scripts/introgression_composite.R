@@ -3,16 +3,16 @@
 # <= 10 in tall; heights follow the content):
 #   A. ancestry painting along the genome, full width
 #   below, side by side (1/3 : 2/3):
-#   B. Twisst T1 - T2 weight difference along the genome (P. cylindrica outgroup), turned 90 degrees
+#   B. Twisst T1 - T2 weight difference along the genome (P. lutea outgroup), turned 90 degrees
 #      (scaffolds down the y axis)
 #   C. Twisst mean topology weights as stacked bars: per outgroup at default settings, above the
-#      robustness grid (P. cylindrica) by representation and window size
+#      robustness grid (P. lutea) by representation and window size
 #   keys below their panels
 # The panels are the plot objects saved by ancestry_painting.R and twisst.R (.rds); C is joined as in
 # twisst.R.
-# usage: composite.R <out prefix> <ancestry .rds> <twisst .panels.rds>
+# usage: introgression_composite.R <out prefix> <ancestry .rds> <twisst .panels.rds>
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "setup_introgression.R"))
+source(file.path(script_dir, "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 prefix <- args[1]
@@ -38,11 +38,13 @@ pC <- wrap_elements(full = pC)
 
 # heights (in) per row, from the content: A = legend + panel + axis; the B | C row = the bars of C
 # with its keys (B's genome axis is continuous, so it takes the height of C without stretching anything)
-h_A <- 1.55; h_BC <- 3.3
+# (3.3 in for 3 outgroup bars + the 8-bar grid, i.e. 14.8 units of tw$bars_heights; scaled with the number of bars)
+h_A <- 1.55; h_BC <- 3.3 * sum(tw$bars_heights) / 14.8
 H <- h_A + h_BC
 stopifnot(H + 0.2 <= 10)
 
 row_BC <- (tw$along_vertical | pC) + plot_layout(widths = c(1, 2))
 fig <- (pA / row_BC) + plot_layout(heights = c(h_A, h_BC)) +
-  plot_annotation(tag_levels = "A") & small
+  plot_annotation(tag_levels = "A") & small &
+  theme(plot.margin = margin(5.5, 5.5 + 0.15 * 72, 5.5, 5.5))   # right: room for the end of the centred key of C
 save_fig(fig, prefix, width = page_w, height = H + 0.2)
