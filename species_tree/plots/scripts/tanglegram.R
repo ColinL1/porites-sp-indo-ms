@@ -55,7 +55,7 @@ e2 <- tree_edges(d2 |> mutate(x = to_right(x, d2)), ifelse(d2$discordant, col_di
 tips <- bind_rows(
   d1 |> filter(isTip) |> mutate(xl = tw1 + off, hj = 0),
   d2 |> filter(isTip) |> mutate(xl = W - tw2 - off, hj = 1)) |>
-  mutate(expr = vapply(tree_tip_label(label), plotmath_label, ""),
+  mutate(expr = tip_expr(tree_tip_label(label), label == new_genome),
          col = ifelse(label == new_genome, col_new, ink))
 links <- tibble(label = d1$label[d1$isTip], y1 = d1$y[d1$isTip]) |>
   mutate(y2 = d2$y[d2$isTip][match(label, d2$label[d2$isTip])],
@@ -75,12 +75,13 @@ fig <- ggplot() +
   geom_segment(data = leaders, aes(x = x1, xend = x2, y = y, yend = y), colour = col_other, linewidth = 0.3,
                linetype = "dotted") +
   geom_segment(data = links, aes(x = x1, xend = x2, y = y1, yend = y2), colour = col_other, linewidth = 0.35) +
-  geom_text(data = tips, aes(xl, y, label = expr, colour = col, hjust = hj), parse = TRUE, size = tip_pt / .pt) +
+  geom_text(data = tips, aes(xl, y, label = expr, colour = col, hjust = hj), parse = TRUE,
+            size = tip_size(tips$label == new_genome) / .pt) +
   geom_text(data = sups, aes(xs, y, label = sup, hjust = hj, vjust = vj), size = node_pt / .pt, colour = ink_muted) +
   scale_colour_identity() +
   scale_x_continuous(limits = c(-0.03, W + 0.03), expand = c(0, 0)) +   # root lines not clipped
   scale_y_continuous(expand = expansion(add = c(0.6, 0.5))) +
-  theme_void(base_size = tip_pt) +
+  theme_void(base_size = tip_pt, base_family = fig_font) +
   theme(plot.background = element_rect(fill = "white", colour = NA), plot.margin = margin(4, 4, 4, 4))
 
 ## key: the quartet colours (with pies), then the discordant branch, a wider gap between the two groups. Short (no pies): centred between the two titles.
