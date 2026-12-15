@@ -72,7 +72,9 @@ process MITO_SEQUENCES {
     path target_mito
     val source
     path bait
-    path references
+    path references               // fasta and mito columns: ref/<file>, mito/<file>, as staged below
+    path ref_fastas, stageAs: 'ref/*'
+    path ref_mitos, stageAs: 'mito/*'
 
     output:
     path 'mito_seqs.fasta', emit: fasta

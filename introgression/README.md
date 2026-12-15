@@ -32,7 +32,8 @@ nextflow run main.nf -params-file params/Porites_sp_v1_2.yaml
 ```
 
 The params file sets the new genome (`name`, `fasta`, `mito`, `agp`), the reads and the output folder;
-the reference panel (parents, outgroups, extra genomes) is in `references.tsv`. Most tools run in pinned
+the reference panel (parents, outgroups, extra genomes) is in `references.tsv`: an NCBI accession
+(downloaded) or a FASTA path per genome, and a mitogenome path relative to it. Most tools run in pinned
 BioContainers images; Dsuite, HyDe and Twisst need the custom image, built once:
 
 ```bash

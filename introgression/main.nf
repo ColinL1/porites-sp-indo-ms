@@ -10,7 +10,8 @@
 
 nextflow.enable.dsl = 2
 
-include { INPUTS; REFERENCES } from './modules/00_inputs.nf'
+include { INPUTS } from './modules/00_inputs.nf'
+include { NCBI_DOWNLOAD } from './modules/00_ncbi_download.nf'
 include { MAP_READS; CLAIR3; SNV_FILTER; MOSDEPTH } from './modules/01_heterozygosity.nf'
 include { SPLIT_SNVS; PHASE_SCAFFOLD; PHASE_CONCAT; PHASE_STATS_HAPLOTAG } from './modules/02_phasing.nf'
 include { ALIGN_REFERENCE } from './modules/03_reference_alignment.nf'
@@ -24,27 +25,62 @@ include { PCA; PLINK_BED; ADMIXTURE; ADMIXTURE_CV } from './modules/09_pca_admix
 include { MITO_READS; MITO_SUBSAMPLE; MITO_FLYE; MITO_SEQUENCES; MITO_ALIGN; MITO_TREE; MITO_SUMMARY } from './modules/10_mitogenome.nf'
 include { SUMMARY } from './modules/summary.nf'
 
+// a fasta or mito path of references.tsv, relative to the folder of that file
+def panel_file(tsv, rel) {
+    file(tsv.parent.resolve(rel).normalize().toString(), checkIfExists: true)
+}
+
 // ---------------------------------------------------------------- workflow
 workflow {
     main:
     if (!(params.name ==~ /[A-Za-z0-9_]+/)) error "name must match [A-Za-z0-9_]+"
     ['fasta', 'reads', 'references'].each { p -> if (!params[p]) error "--${p} is required" }
 
-    def refs_tsv  = file(params.references, checkIfExists: true)
-    def refs      = channel.fromPath(refs_tsv).splitCsv(header: true, sep: '\t')
-    def parents   = refs.toList().map { rows ->
-        [rows.find { r -> r.role == 'parent1' }.name, rows.find { r -> r.role == 'parent2' }.name] }
-    def outgroups = refs.filter { r -> r.role == 'outgroup' }.map { r -> r.name }
+    // ---- references.tsv: name, accession, fasta, preset, role, species, mito; checked before anything starts.
+    // fasta and mito paths are relative to the folder of references.tsv
+    def refs_tsv = file(params.references, checkIfExists: true)
+    def rows     = refs_tsv.splitCsv(header: true, sep: '\t')
+    def roles    = ['parent1', 'parent2', 'outgroup', 'extra']
+    rows.each { r ->
+        if (!(r.name ==~ /[A-Za-z0-9_]+/)) error "references.tsv: name must match [A-Za-z0-9_]+, got: '${r.name}'"
+        if (!r.accession == !r.fasta)     error "references.tsv: ${r.name}: give either an accession or a fasta"
+        if (!(r.role in roles))           error "references.tsv: ${r.name}: role '${r.role}' not in ${roles.join(', ')}"
+        if (r.mito) panel_file(refs_tsv, r.mito)
+    }
+    def names = rows.collect { r -> r.name }
+    def dup   = names.findAll { n -> names.count(n) > 1 }.unique()
+    if (dup) error "references.tsv: names used twice: ${dup.join(', ')}"
+    ['parent1', 'parent2'].each { role ->
+        if (rows.count { r -> r.role == role } != 1) error "references.tsv: need exactly one ${role}"
+    }
+    def og_names = rows.findAll { r -> r.role == 'outgroup' }.collect { r -> r.name }
+    if (!og_names) error "references.tsv: need at least one outgroup"
+    if (params.robustness_outgroup && !(params.robustness_outgroup in og_names)) {
+        error "robustness_outgroup ${params.robustness_outgroup} is not an outgroup in references.tsv"
+    }
+    def parents   = channel.value([rows.find { r -> r.role == 'parent1' }.name, rows.find { r -> r.role == 'parent2' }.name])
+    def outgroups = channel.fromList(og_names)
     def scaffolds = params.scaffolds ? file(params.scaffolds, checkIfExists: true) : file("${projectDir}/assets/NO_SCAFFOLDS")
     def agp       = params.agp ? file(params.agp, checkIfExists: true) : file("${projectDir}/assets/NO_AGP")
     def bait      = file(params.mito_bait, checkIfExists: true)
     def reads     = file(params.reads, checkIfExists: true)
 
     INPUTS(file(params.fasta, checkIfExists: true), scaffolds)
-    REFERENCES(refs_tsv, "${projectDir}/mitogenomes")
     def target = INPUTS.out.target.first()
     def bed    = INPUTS.out.bed.first()
-    def refs_v = REFERENCES.out.first()
+
+    // ---- reference FASTAs: downloaded by accession, or given
+    NCBI_DOWNLOAD(channel.fromList(rows.findAll { r -> r.accession }).map { r -> [r.name, r.accession] })
+    def ref_fastas = NCBI_DOWNLOAD.out.mix(channel.fromList(rows.findAll { r -> r.fasta }).map { r -> [r.name, panel_file(refs_tsv, r.fasta)] })
+    def ref_mitos  = rows.findAll { r -> r.mito }.collect { r -> panel_file(refs_tsv, r.mito) }
+    // the run's copy of the table for the scripts (bin/common.py): name, fasta, preset, role, species, mito, in file
+    // order; fasta and mito as staged by MITO_SEQUENCES (ref/, mito/), the only step that opens them
+    def refs_v = ref_fastas.toList().map { pairs ->
+        def staged = pairs.collectEntries { n, f -> [n, f.name] }
+        "name\tfasta\tpreset\trole\tspecies\tmito\n" + rows.collect { r ->
+            [r.name, "ref/${staged[r.name]}", r.preset, r.role, r.species, r.mito ? "mito/${panel_file(refs_tsv, r.mito).name}" : ''].join('\t')
+        }.join('\n') + '\n'
+    }.collectFile(name: 'references.tsv')
 
     // 01-02: reads
     MAP_READS(target, reads)
@@ -59,7 +95,8 @@ workflow {
     PHASE_STATS_HAPLOTAG(PHASE_CONCAT.out, target, bam)
 
     // 03: every reference projected onto the target
-    ALIGN_REFERENCE(refs.map { r -> [r.name, file(r.fasta.replace("@REF_DIR@", file(params.ref_dir).toString()), checkIfExists: true), r.preset] }, target)
+    def preset = rows.collectEntries { r -> [r.name, r.preset] }
+    ALIGN_REFERENCE(ref_fastas.map { n, f -> [n, f, preset[n]] }, target)
     def aln = ALIGN_REFERENCE.out.files.flatten().collect()
     def aln_stats = ALIGN_REFERENCE.out.stats.collectFile(name: 'alignment_stats.tsv',
         seed: "name\tpreset\tvariants\tcallable_bp\n", sort: { f -> f.name })
@@ -109,7 +146,7 @@ workflow {
         flye_info   = MITO_FLYE.out.info
         mito_source = 'assembled from reads (Flye)'
     }
-    MITO_SEQUENCES(target_mito, mito_source, bait, refs_v)
+    MITO_SEQUENCES(target_mito, mito_source, bait, refs_v, ref_fastas.map { _n, f -> f }.collect(), ref_mitos)
     MITO_ALIGN(MITO_SEQUENCES.out.fasta)
     MITO_TREE(MITO_ALIGN.out.aln)
     MITO_SUMMARY(MITO_TREE.out.tree)
@@ -129,7 +166,7 @@ workflow {
 
     // what is published, by output name; where each output goes: the output block below
     publish:
-    inputs              = INPUTS.out.bed.mix(REFERENCES.out,
+    inputs              = INPUTS.out.bed.mix(channel.fromPath(refs_tsv).collectFile(name: 'references.tsv'),   // a copy: files outside work/ are not published
                               channel.value(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(params)))
                                   .collectFile(name: 'params.json'))
     heterozygosity      = SNV_FILTER.out.het.mix(SNV_FILTER.out.snvs, MAP_READS.out.flagstat, MAP_READS.out.meandepth)
