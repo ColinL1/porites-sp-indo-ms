@@ -37,7 +37,9 @@ go <- bind_rows(lapply(seq_along(genomes), function(i) {
          fold = frac(ratio_in_study) / frac(ratio_in_pop), log2fe = log2(fold),
          direction = recode(enrichment, e = "over", p = "under"),
          NS = factor(NS, levels = names(ns_names)),
-         genome = factor(genome, levels = genomes))
+         genome = factor(genome, levels = genomes)) |>
+  # a term with no study genes (fold 0) is drawn at the most negative finite log2FE; .terms.tsv keeps fold 0
+  mutate(log2fe = ifelse(is.infinite(log2fe) & log2fe < 0, min(log2fe[is.finite(log2fe)]), log2fe))
 
 write_tsv(go |> select(genome, GO, NS, name, depth, direction, ratio_in_study, ratio_in_pop,
                        fold, study_count, p_uncorrected, p_fdr) |> arrange(genome, NS, desc(abs(log2(fold)))),
