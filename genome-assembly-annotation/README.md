@@ -17,9 +17,13 @@ Conda envs and containers used by the figure scripts are listed in the header of
 
 ```text
 plots/
-├── composite/       assembly figure: k-mer spectrum (GenomeScope2) and snail plot (BlobToolKit)
+├── kmer_spectrum/   GenomeScope2 k-mer spectrum (assembly figure, composite_1c)
+├── btk/             snail plot (BlobToolKit; every assembly figure version, and standalone)
 ├── gene_support/    annotation figure: gene-model support, OMArk
 ├── supplement/      blob plot before contamination filtering
 ├── mitogenome/      circular map of the mitogenome
 └── genome_circos/   circular overview of the genome
 ```
+
+The assembly figure (candidate versions composite_1a, 1b, 1c) is built in `shared/` by
+`shared/scripts/make_composites.R`.
