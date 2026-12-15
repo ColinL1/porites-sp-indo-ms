@@ -10,7 +10,7 @@
 #              q2/q3 alternatives); their key joins the discordant-branch key in the header row
 # usage: tanglegram.R <astral .tre> <concat .treefile> <outgroup tip ID> <out prefix> [phylogram] [quartets]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/plots/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "../../../shared/scripts/setup.R"))   # names, colours, shared functions
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)

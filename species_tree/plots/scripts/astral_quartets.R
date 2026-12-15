@@ -6,7 +6,7 @@
 # into the node, ending at the pie) and the legend is a compact q1/q2/q3 key.
 # usage: astral_quartets.R <astral .tre> <outgroup tip ID> <out prefix> [tree width, in; default 3.4] [pp_only]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/plots/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "../../../shared/scripts/setup.R"))   # names, colours, shared functions
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)

@@ -5,7 +5,7 @@
 # Writes <prefix>.pdf/.png, <prefix>.tsv and <prefix>.rds (for the composite).
 # usage: concat_phylogram.R <concat .treefile> <outgroup tip ID> <out prefix> [tree width, in; default 3.4]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/plots/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "../../../shared/scripts/setup.R"))   # names, colours, shared functions
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
