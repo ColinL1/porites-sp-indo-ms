@@ -1,0 +1,17 @@
+name	accession	fasta	small	large
+Porites_sp_indonesia		../data/results_v1.2/release_curation/Porites_sp_v1.2/genome/Porites_sp._Indonesia_ID_GA_Por_15.scaffolds.fa	yes	yes
+Amuricata_GCA_036669905.1	GCA_036669905.1		yes	yes
+Paustraliensis_GCA_022179025.1	GCA_022179025.1		yes	yes
+Pcylindrica1_GCA_964035525.1	GCA_964035525.1		yes	yes
+Pcylindrica2_GCA_964035495.1	GCA_964035495.1		no	yes
+Pdivaricata1_GCA_038088405.1	GCA_038088405.1		no	yes
+Pdivaricata2_GCA_964035745.1	GCA_964035745.1		yes	yes
+Pdivaricata3_GCA_964035725.1	GCA_964035725.1		no	yes
+Pevermanni_GCA_942486025.1	GCA_942486025.1		yes	yes
+Pharrisoni_GCA_040938025.2	GCA_040938025.2		yes	yes
+Plobata1_GCA_973946955.1	GCA_973946955.1		yes	yes
+Plobata2_GCA_942486035.1	GCA_942486035.1		no	yes
+Plutea2_GCF_958299795.1	GCF_958299795.1		yes	yes
+Plutea3_GCA_958299805.1	GCA_958299805.1		no	yes
+Prus1_GCA_964035695.1	GCA_964035695.1		no	yes
+Prus3_GCA_964035705.1	GCA_964035705.1		yes	yes

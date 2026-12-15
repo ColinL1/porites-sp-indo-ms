@@ -1,7 +1,7 @@
-// modules/01_busco.nf -- BUSCO (genome mode, offline) on the new assembly.
+// modules/01_busco.nf -- BUSCO (genome mode, offline) on one genome.
 // Included by ../main.nf; results layout: the output block there.
 
-process BUSCO_NEW {
+process BUSCO {
     conda 'bioconda::busco=6.1.0'
     container 'quay.io/biocontainers/busco:6.1.0--pyhdfd78af_1'
     tag "${name}"
