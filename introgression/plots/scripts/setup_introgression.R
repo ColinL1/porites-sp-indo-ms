@@ -1,10 +1,11 @@
 # setup_introgression.R: what the introgression plots need on top of the shared setup.R.
-# Sources shared/plots/setup.R (names, colours, italics, theme, save_fig) and adds only
+# Sources shared/scripts/setup.R (names, colours, italics, theme, save_fig) and adds only
 # the introgression pipeline's sample IDs and the roles of the shared colours. Nothing in setup.R is
 # redefined here; change names and colours there.
 # env: conda env r_env_DESeq2
-script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))
+# located from this file's own path: it is sourced by the introgression scripts and by shared/scripts/introgression_*.R
+intro_dir <- dirname(normalizePath(sys.frame(1)$ofile))
+source(file.path(intro_dir, "..", "..", "..", "shared", "scripts", "setup.R"))
 
 ## ================================================================ samples of the introgression pipeline
 
