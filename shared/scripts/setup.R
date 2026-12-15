@@ -41,6 +41,7 @@ col_quartet <- c(q1 = "#2a78d6", q2 = "#eb6834", q3 = "#1baf7a")
 col_discord <- col_over
 # their text sizes (pt): tip labels, node values; height per tip (in)
 tip_pt <- 8; node_pt <- 6.5; tree_tip_h <- 0.27
+new_pt <- tip_pt + 0.5                      # tip label of the new genome, in bold (all trees)
 
 # genome assembly and annotation plots (genome-assembly-annotation/plots), from the categorical slots of the
 # reference palette in fixed order: mitogenome gene groups; RNA genes, repeats and GC in the circular genome
@@ -187,6 +188,13 @@ tree_tip_label <- function(x) {
   ifelse(x == new_genome, new_genome_label,
          ifelse(is.na(m[, 1]), x, sprintf("%s. %s (%s)", m[, 2], m[, 3], m[, 4])))
 }
+# plotmath tip labels and their sizes: the new genome in bold at new_pt (all trees). plotmath's bold() does
+# not reach into italic(), so italics become bolditalic()
+tip_expr <- function(lab, is_new) {
+  expr <- vapply(lab, plotmath_label, "")
+  ifelse(is_new, sprintf("bold(%s)", gsub("italic(", "bolditalic(", expr, fixed = TRUE)), expr)
+}
+tip_size <- function(is_new) ifelse(is_new, new_pt, tip_pt)
 # clade of every internal node (node Ntip + i), as sorted tip IDs; with `outgroup`, a clade containing it
 # is replaced by its complement, so that keys match between differently rooted trees
 tree_clades <- function(t, outgroup = NULL) {
@@ -251,14 +259,14 @@ tree_height <- function(n_tip, extra = 0.3) n_tip * tree_tip_h + extra
 # The tree takes `tree_w` in, the labels exactly their width; the figure width is attr(, "fig_w").
 tree_plot <- function(d, tree_w, edge_colour = rep(ink, nrow(d)), linewidth = 0.45) {
   tips <- d |> filter(isTip) |>
-    mutate(lab = tree_tip_label(label), expr = vapply(lab, plotmath_label, ""),
+    mutate(lab = tree_tip_label(label), expr = tip_expr(lab, label == new_genome),
            col = ifelse(label == new_genome, col_new, ink))
   lw <- label_width_in(tips$lab, tip_pt); off <- 0.06
   x0 <- min(d$x); upi <- (max(d$x) - x0) / tree_w            # data units per inch
   p <- ggplot() +
     geom_tree_edges(tree_edges(d, edge_colour), linewidth) +
     geom_text(data = tips, aes(x + off * upi, y, label = expr, colour = col), parse = TRUE, hjust = 0,
-              size = tip_pt / .pt) +
+              size = tip_size(tips$label == new_genome) / .pt) +
     scale_colour_identity() +
     scale_x_continuous(limits = c(x0 - 0.03 * upi, max(d$x) + (off + lw + 0.02) * upi), expand = c(0, 0)) +
     scale_y_continuous(expand = expansion(add = 0.6)) +
