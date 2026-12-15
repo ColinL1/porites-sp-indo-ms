@@ -12,3 +12,4 @@ own mitogenome (same BioSample), that one is used; otherwise the species' RefSeq
 | OZ038022.1 | *P. divaricata* | 18,652 | organelle of GCA_964035745.1 (SAMEA12815083) | Pdivaricata2 |
 | LC605627.1 | *P. australiensis* | 18,647 | isolate "Sesoko_Pausgenome", the genome project of GCA_022179025.1 (whose assembly has no mitogenome) | Paustraliensis |
 | OY283138.1 | *P. lutea* | 18,642 | organelle of GCA_958299795.1, the GenBank twin of GCF_958299795.1 (same BioSample SAMEA110183911) | Plutea2 |
+| OZ038006.1 | *P. rus* | 18,643 | organelle of GCA_964035705.1, extracted from the assembly (2026-12-14) | Prus3 |

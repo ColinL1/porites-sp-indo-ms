@@ -5,4 +5,6 @@ Pharrisoni	@REF_DIR@/Pharrisoni_GCA_040938025.2.fna	asm10	parent2	harrisoni	@MIT
 Pcylindrica1	@REF_DIR@/Pcylindrica1_GCA_964035525.1.fna	asm10	outgroup	cylindrica	@MITO_DIR@/OZ037789.1.fasta
 Pdivaricata2	@REF_DIR@/Pdivaricata2_GCA_964035745.1.fna	asm20	outgroup	divaricata	@MITO_DIR@/OZ038022.1.fasta
 Paustraliensis	@REF_DIR@/Paustraliensis_GCA_022179025.1.fna	asm10	outgroup	australiensis	@MITO_DIR@/LC605627.1.fasta
-Plutea2	@REF_DIR@/Plutea2_GCF_958299795.1.fna	asm10	extra	lutea	@MITO_DIR@/OY283138.1.fasta
+Plutea2	@REF_DIR@/Plutea2_GCF_958299795.1.fna	asm10	outgroup	lutea	@MITO_DIR@/OY283138.1.fasta
+Pevermanni	@REF_DIR@/Pevermanni_GCA_942486025.1.fna	asm10	outgroup	evermanni	
+Prus3	@REF_DIR@/Prus3_GCA_964035705.1.fna	asm10	outgroup	rus	@MITO_DIR@/OZ038006.1.fasta
