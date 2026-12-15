@@ -11,7 +11,7 @@
 # usage: go_enrichment.R <funannotate_compare dir> <out prefix> <go.obo> [min depth, default 3]
 #        go.obo: the release funannotate used (data/go_2024-11-03.obo, releases/2024-11-03)
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))   # names, colours, genome order, shared functions
+source(file.path(script_dir, "..", "..", "..", "shared", "scripts", "setup.R"))   # names, colours, genome order, shared functions
 
 args <- commandArgs(trailingOnly = TRUE)
 fc_dir <- args[1]; prefix <- args[2]; obo_file <- args[3]

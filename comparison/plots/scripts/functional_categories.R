@@ -6,7 +6,7 @@
 # side by side; the printed number is the value itself.
 # usage: functional_categories.R <funannotate_compare dir> <out prefix> [min TF count, default 10]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))   # names, colours, genome order, shared functions
+source(file.path(script_dir, "..", "..", "..", "shared", "scripts", "setup.R"))   # names, colours, genome order, shared functions
 
 args <- commandArgs(trailingOnly = TRUE)
 fc_dir <- args[1]; prefix <- args[2]

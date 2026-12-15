@@ -6,7 +6,7 @@
 # genome_stats, "Proteins without orthologs").
 # usage: orthology_upset.R <funannotate_compare dir> <out prefix> [number of intersections, default 20]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))   # names, colours, genome order, shared functions
+source(file.path(script_dir, "..", "..", "..", "shared", "scripts", "setup.R"))   # names, colours, genome order, shared functions
 
 args <- commandArgs(trailingOnly = TRUE)
 fc_dir <- args[1]; prefix <- args[2]

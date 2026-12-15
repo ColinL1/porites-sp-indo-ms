@@ -7,7 +7,7 @@
 # depend strongly on how each annotation pipeline treated repeats.
 # usage: domain_counts.R <results csv> <out prefix> [top N per direction, default 15] [min count, default 10]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))   # names, colours, genome order, shared functions
+source(file.path(script_dir, "..", "..", "..", "shared", "scripts", "setup.R"))   # names, colours, genome order, shared functions
 
 args <- commandArgs(trailingOnly = TRUE)
 in_csv <- args[1]; prefix <- args[2]
