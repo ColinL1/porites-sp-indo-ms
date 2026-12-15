@@ -4,4 +4,5 @@
 # Every genome (the new one and the references): name, accession or fasta, small, large.
 # A fasta path in it is relative to the folder of genomes.tsv; accessions are downloaded from NCBI.
 genomes: genomes.tsv
+outgroup: Amuricata_GCA_036669905.1
 outdir: results/Porites_sp_v1_2

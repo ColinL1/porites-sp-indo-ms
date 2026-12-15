@@ -30,7 +30,8 @@ nextflow run main.nf -params-file params/Porites_sp_v1_2.yaml
 
 `genomes.tsv` lists every genome, the new one and the references: its name (the tip label), an NCBI
 accession (downloaded) or a FASTA path, and the taxon sets it belongs to. The params file points to it and
-sets the output folder. Tools run in pinned containers (Apptainer); `-resume` reuses finished tasks.
+sets the outgroup the trees are rooted on (`outgroup`, a name in `genomes.tsv` that is in both sets; no default)
+and the output folder. Tools run in pinned containers (Apptainer); `-resume` reuses finished tasks.
 
 ## Results
 

@@ -45,6 +45,13 @@ workflow {
         if (dup) {
             error "genomes.tsv: names used twice: ${dup.join(', ')}"
         }
+        // a bare --outgroup or --outgroup '' arrives as true, not as text
+        if (!(params.outgroup instanceof CharSequence) || !params.outgroup) {
+            error "outgroup not set: give the name in genomes.tsv to root the trees on (params file or set via --outgroup NAME)"
+        }
+        if (!(params.outgroup in names)) {
+            error "outgroup ${params.outgroup} is not a name in genomes.tsv"
+        }
         ['small', 'large'].each { set ->
             if (!rows.find { r -> r.name == params.outgroup && r[set] == 'yes' }) {
                 error "outgroup ${params.outgroup} is not in the ${set} set of genomes.tsv"
