@@ -8,13 +8,15 @@ genome per species, `large`: all genomes), rooted on *Acropora muricata*.
 
 ```mermaid
 flowchart LR
-    A["New assembly"] --> B["BUSCO<br/>anthozoa_odb12"]
-    R["BUSCO runs of the<br/>reference genomes"] --> C
+    T["genomes.tsv"] --> A["NCBI download<br/>by accession"]
+    T --> F["FASTA files"]
+    A --> B["BUSCO<br/>every genome, anthozoa_odb12"]
+    F --> B
     B --> C["Shared single-copy loci<br/>per taxon set"]
     C --> D["Align and trim<br/>MAFFT, trimAl"]
     D --> E["Concatenated ML tree<br/>IQ-TREE"]
-    D --> F["Gene trees<br/>IQ-TREE, one per locus"]
-    F --> G["Species tree<br/>ASTRAL-IV"]
+    D --> G1["Gene trees<br/>IQ-TREE, one per locus"]
+    G1 --> G["Species tree<br/>ASTRAL-IV"]
     E --> H["Plots<br/>quartet support, tanglegram"]
     G --> H
 ```
@@ -26,15 +28,16 @@ cd species_tree
 nextflow run main.nf -params-file params/Porites_sp_v1_2.yaml
 ```
 
-The params file sets the new genome (`name`, `fasta`) and the output folder (`outdir`); the taxon sets
-are in `references.tsv`. Tools run in pinned containers (Apptainer); `-resume` reuses finished tasks.
+`genomes.tsv` lists every genome, the new one and the references: its name (the tip label), an NCBI
+accession (downloaded) or a FASTA path, and the taxon sets it belongs to. The params file points to it and
+sets the output folder. Tools run in pinned containers (Apptainer); `-resume` reuses finished tasks.
 
 ## Results
 
 ```text
 results/Porites_sp_v1_2/
-├── 00_inputs/          params and taxon sets of the run
-├── 01_busco/           BUSCO run of the new genome
+├── 00_inputs/          params and genomes.tsv of the run
+├── 01_busco/           BUSCO run of every genome
 ├── 02_loci/<set>/      loci shared by all genomes of the set
 ├── 03_alignments/<set>/
 ├── 04_concat/<set>/    concatenated ML tree (<set>_concat.treefile)
