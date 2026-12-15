@@ -10,7 +10,7 @@
 
 nextflow.enable.dsl = 2
 
-include { INPUTS } from './modules/00_inputs.nf'
+include { INPUTS; REFERENCES } from './modules/00_inputs.nf'
 include { MAP_READS; CLAIR3; SNV_FILTER; MOSDEPTH } from './modules/01_heterozygosity.nf'
 include { SPLIT_SNVS; PHASE_SCAFFOLD; PHASE_CONCAT; PHASE_STATS_HAPLOTAG } from './modules/02_phasing.nf'
 include { ALIGN_REFERENCE } from './modules/03_reference_alignment.nf'
@@ -40,10 +40,11 @@ workflow {
     def bait      = file(params.mito_bait, checkIfExists: true)
     def reads     = file(params.reads, checkIfExists: true)
 
-    INPUTS(file(params.fasta, checkIfExists: true), refs_tsv, scaffolds, "${projectDir}/mitogenomes")
+    INPUTS(file(params.fasta, checkIfExists: true), scaffolds)
+    REFERENCES(refs_tsv, "${projectDir}/mitogenomes")
     def target = INPUTS.out.target.first()
     def bed    = INPUTS.out.bed.first()
-    def refs_v = INPUTS.out.references.first()
+    def refs_v = REFERENCES.out.first()
 
     // 01-02: reads
     MAP_READS(target, reads)
@@ -128,7 +129,7 @@ workflow {
 
     // what is published, by output name; where each output goes: the output block below
     publish:
-    inputs              = INPUTS.out.bed.mix(INPUTS.out.references,
+    inputs              = INPUTS.out.bed.mix(REFERENCES.out,
                               channel.value(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(params)))
                                   .collectFile(name: 'params.json'))
     heterozygosity      = SNV_FILTER.out.het.mix(SNV_FILTER.out.snvs, MAP_READS.out.flagstat, MAP_READS.out.meandepth)
