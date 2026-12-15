@@ -47,4 +47,4 @@ results/Porites_sp_v1_2/
 └── pipeline_info/      run reports
 ```
 
-Manuscript figures: `plots/run_all.sh`. Tool versions and settings of each step: [docs/pipeline.md](docs/pipeline.md).
+Manuscript figures: `plots/run_all.sh` (composites: `shared/scripts/make_composites.R`). Tool versions and settings of each step: [docs/pipeline.md](docs/pipeline.md).

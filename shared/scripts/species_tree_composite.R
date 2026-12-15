@@ -4,9 +4,10 @@
 #   B. below A, left-aligned (not stretched; empty space to its right), or, with a third panel,
 #   B and C side by side below A
 # Panel letters sit in a narrow gutter left of each panel, level with its top.
-# usage: composite.R <out prefix> <A .rds> <B .rds> [C .rds]
+# Each .rds: list(plot, width, height in in), optionally header (text) and header_x (in from the panel's left).
+# usage: species_tree_composite.R <out prefix> <A .rds> <B .rds> [C .rds]
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/plots/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "setup.R"))   # names, colours, shared functions
 suppressPackageStartupMessages(library(cowplot))
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -14,7 +15,9 @@ prefix <- args[1]
 p <- lapply(args[-1], readRDS)
 names(p) <- LETTERS[seq_along(p)]
 
-gutter <- 0.2; gap <- 0.15                                 # in
+gap <- 0.15                                                # in
+# letter gutter: 0.2 in, narrower only when a row would not fit the 7.5 in page with it (3d: the full-width 3a)
+gutter <- min(0.2, 7.5 - p$A$width, (7.5 - sum(vapply(p[-1], function(x) x$width, 0))) / (length(p) - 1))
 bottom <- p[-1]                                            # panels of the bottom row, left to right
 bottom_w <- sum(vapply(bottom, function(x) gutter + x$width, 0))
 bottom_h <- max(vapply(bottom, function(x) x$height, 0))
@@ -28,7 +31,12 @@ place <- function(fig, panel, letter, x, top) {
     draw_plot(panel$plot, x = (x + gutter) / W, y = (top - panel$height) / H,
               width = panel$width / W, height = panel$height / H) +
     draw_label(letter, x = (x + 0.02) / W, y = (top - 0.04) / H, hjust = 0, vjust = 1, fontface = "bold",
-               size = 10, colour = ink)
+               size = 10, colour = ink) +
+    # optional header (panel$header) as the tanglegram's ("ASTRAL-IV"): bold, tip_pt, panel$header_x in from the
+    # panel's left edge, 0.1 in below the letter as that header sits
+    (if (is.null(panel$header)) NULL else
+       draw_label(panel$header, x = (x + gutter + panel$header_x) / W, y = (top - 0.14) / H, hjust = 0, vjust = 1,
+                  fontfamily = fig_font, fontface = "bold", size = tip_pt, colour = ink))
 }
 fig <- place(ggdraw(), p$A, "A", 0, H)
 x <- 0
