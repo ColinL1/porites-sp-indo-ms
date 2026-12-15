@@ -43,5 +43,5 @@ results/Porites_sp_v1_2-no-synt/
 └── pipeline_info/                   run reports
 ```
 
-Manuscript figures: `plots/run_all.sh`. Genomes, tool versions and settings, BinAC 2 setup:
+Manuscript figures: `plots/run_all.sh` (composites: `shared/scripts/make_composites.R`). Genomes, tool versions and settings, BinAC 2 setup:
 [docs/pipeline.md](docs/pipeline.md).
