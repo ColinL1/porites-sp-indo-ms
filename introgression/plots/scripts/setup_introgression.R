@@ -13,17 +13,21 @@ source(file.path(intro_dir, "..", "..", "..", "shared", "scripts", "setup.R"))
 target <- new_genome
 p1 <- "Plobata1"; p2 <- "Pharrisoni"   # parent1 / parent2 in references.tsv
 
-# sample ID -> label. The species name alone where a species has one genome; "1"/"2" where it has two.
+# sample ID -> label. The species name alone where a species has one genome; with the
+# assembly accession where it has two.
 sample_lab <- c(setNames(new_genome_label, target),
-                Plobata1 = "P. lobata 1", Plobata2 = "P. lobata 2", Pharrisoni = "P. harrisoni",
+                Plobata1 = "P. lobata (GCA_973946955.1)", Plobata2 = "P. lobata (GCA_942486035.1)",
+                Pharrisoni = "P. harrisoni",
                 Pcylindrica1 = "P. cylindrica", Paustraliensis = "P. australiensis",
-                Pdivaricata2 = "P. divaricata", Plutea2 = "P. lutea")
-# where only one P. lobata genome is involved (ancestry painting, D, Twisst: parent1)
-sample_lab_short <- replace(sample_lab, "Plobata1", "P. lobata")
-# sample order in figures: target, parents, the other P. lobata, outgroups, P. lutea
-sample_order <- c(target, p1, p2, "Plobata2", "Pcylindrica1", "Paustraliensis", "Pdivaricata2", "Plutea2")
-# outgroups of D-statistics and Twisst, in references.tsv order
-outgroups <- c("Pcylindrica1", "Pdivaricata2", "Paustraliensis")
+                Pdivaricata2 = "P. divaricata", Plutea2 = "P. lutea", Pevermanni = "P. evermanni", Prus3 = "P. rus")
+# species name alone (mitogenome tree: the labels there carry the mitogenome accession)
+sample_lab_short <- sub(" \\(GC[AF]_.*\\)$", "", sample_lab)
+# sample order in figures: target, parents, the other P. lobata, the other genomes
+sample_order <- c(target, p1, p2, "Plobata2", "Pcylindrica1", "Paustraliensis", "Pdivaricata2", "Plutea2",
+                  "Pevermanni", "Prus3")
+# outgroups of D-statistics and Twisst: first those outside the target's clade in both species trees (ASTRAL and
+# concatenated), then P. cylindrica and P. australiensis (outside it only in the concatenated tree; sensitivity check)
+outgroups <- c("Plutea2", "Pevermanni", "Prus3", "Pdivaricata2", "Pcylindrica1", "Paustraliensis")
 
 ## ================================================================ colour roles (values from setup.R)
 
