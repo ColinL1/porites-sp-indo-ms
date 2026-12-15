@@ -3,16 +3,17 @@
 # (7.5 in wide, <= 10 in tall; heights follow the content), in two versions that differ only by the table:
 #   top:          A. orthogroup sharing (UpSet, largest combinations), full width
 #   bottom left:  B. GO enrichment dot matrix (go_enrichment panel B)
-#   bottom right: C. COG composition (new genome against the other Porites), then (<prefix>_with_table
+#   bottom right: C. COG composition (new genome against the other Porites), then (second version
 #                 only) D. the assembly/annotation table. GO legend: below B with the table, right of B without.
 # The UpSet and GO panels are the plot objects saved by orthology_upset.R and go_enrichment.R (.rds).
-# usage: composite.R <funannotate_compare dir> <out prefix> <orthology .rds> <go .panels.rds> <stats table .tsv>
+# usage: comparison_composite.R <funannotate_compare dir> <out prefix> <out prefix, with table> <orthology .rds>
+#        <go .panels.rds> <stats table .tsv>
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "..", "shared", "plots", "setup.R"))   # names, colours, genome order, shared functions
+source(file.path(script_dir, "setup.R"))   # names, colours, genome order, shared functions
 suppressPackageStartupMessages(library(gridExtra))
 
 args <- commandArgs(trailingOnly = TRUE)
-fc_dir <- args[1]; prefix <- args[2]; ortho_rds <- args[3]; go_rds <- args[4]; stats_tsv <- args[5]
+fc_dir <- args[1]; prefix <- args[2]; prefix_tab <- args[3]; ortho_rds <- args[4]; go_rds <- args[5]; stats_tsv <- args[6]
 
 page_w <- 7.5          # in; portrait US Letter with margins
 base   <- 7            # pt; text size across the composite
@@ -123,4 +124,4 @@ make <- function(with_table) {
 v1 <- make(FALSE)
 save_fig(v1$fig, prefix, width = page_w, height = v1$height)
 v2 <- make(TRUE)
-save_fig(v2$fig, paste0(prefix, "_with_table"), width = page_w, height = v2$height)
+save_fig(v2$fig, prefix_tab, width = page_w, height = v2$height)
