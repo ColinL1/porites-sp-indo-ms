@@ -1,6 +1,6 @@
 """fig_style.py: the setup.R customisation for the Python (matplotlib / pyCirclize) figure scripts.
 
-style.json is written by style_json.R from shared/plots/setup.R; this module only reads it:
+style.json is written by style_json.R from shared/scripts/setup.R; this module only reads it:
   S = load(path)        the JSON as a dict (S['col'], S['new_genome_label'], ...)
   italic(text)          mathtext with the italic_terms of setup.R in italics ("Porites sp. Indonesia" ->
                         "$\\mathit{Porites}$ sp. Indonesia")

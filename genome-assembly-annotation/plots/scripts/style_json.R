@@ -4,7 +4,7 @@
 # env: conda env r_env_DESeq2
 args <- commandArgs(trailingOnly = TRUE)
 here <- dirname(normalizePath(sub("--file=", "", grep("--file=", commandArgs(), value = TRUE))))
-source(file.path(here, "..", "..", "..", "shared", "plots", "setup.R"))
+source(file.path(here, "..", "..", "..", "shared", "scripts", "setup.R"))
 
 style <- list(
   new_genome_label = new_genome_label, italic_terms = italic_terms,

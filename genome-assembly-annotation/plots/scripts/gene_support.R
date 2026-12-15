@@ -6,7 +6,7 @@
 # env: conda env r_env_DESeq2
 args <- commandArgs(trailingOnly = TRUE)
 here <- dirname(normalizePath(sub("--file=", "", grep("--file=", commandArgs(), value = TRUE))))
-source(file.path(here, "..", "..", "..", "shared", "plots", "setup.R"))
+source(file.path(here, "..", "..", "..", "shared", "scripts", "setup.R"))
 gff <- args[1]; omark_sum <- args[2]; out <- args[3]
 
 g <- read_tsv(gff, comment = "#", col_names = FALSE, col_types = cols(.default = "c"), progress = FALSE) |>
