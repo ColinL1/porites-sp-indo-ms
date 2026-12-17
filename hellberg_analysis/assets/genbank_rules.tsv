@@ -1,0 +1,14 @@
+source	field	pattern	locus
+Prada2014	definition	yolk	MM32
+Prada2014	definition	atpb	ATPsb
+Prada2014	definition	egg jelly	REJ
+Prada2014	definition	18s	ITS
+Prada2014	definition	mitochondrion	mtCR
+Prada2014	accession	KJ951259-KJ951358	An1
+Hellberg2016	definition	mm271	MM271
+Hellberg2016	definition	mm100	MM100
+Hellberg2016	definition	mm32	MM32
+Hellberg2016	definition	atp synthase	ATPsb
+Hellberg2016	definition	clone an1	An1
+Hellberg2016	definition	18s	ITS
+Hellberg2016	definition	coi	COI

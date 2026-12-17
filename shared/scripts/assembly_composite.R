@@ -2,7 +2,7 @@
 #   photo    composite_1a: A photograph of the sequenced colony (square crop around the colony), B BlobToolKit
 #            snail plot of the release (viewer, large fonts)
 #   network  composite_1b: A snail plot, B NeighborNet of POFAD distances (Hellberg et al. 2016 nuclear loci and
-#            the new assembly; the ggplot of 5-markers/plots/scripts/pofad_network.R)
+#            the new assembly; the ggplot of hellberg_analysis/plots/scripts/pofad_network.R)
 #   kmer     composite_1c: A GenomeScope2 k-mer spectrum, B snail plot. A is GenomeScope's transformed linear plot
 #            (coverage x frequency) drawn on a taller device so that A matches B's height, its title area cropped;
 #            with <plot>.title.txt instead of "none", its statistics lines (len, uniq, aa, ab, kcov, err, dup, k, p)

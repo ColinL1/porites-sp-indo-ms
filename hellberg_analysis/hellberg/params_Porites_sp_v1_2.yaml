@@ -1,0 +1,15 @@
+# Hellberg et al. 2016 side run of the release assembly. Launch from this folder (hellberg_analysis/hellberg/), which keeps
+# this pipeline's .nextflow/, work/ and results/ apart from the markers and ezRAD runs:
+#   nextflow run ../main.nf -params-file params_Porites_sp_v1_2.yaml
+# Paths are relative to this folder; ../../data/ holds links (see ../../data/README.md).
+name: Porites_sp_indonesia
+fasta: ../../data/results_v1.2/release_curation/Porites_sp_v1.2/genome/Porites_sp._Indonesia_ID_GA_Por_15.scaffolds.fa
+gff: ../../data/results_v1.2/release_curation/Porites_sp_v1.2/annotation/Porites_sp._Indonesia_ID_GA_Por_15.gff3
+mito: ../../data/results_v1.2/release_curation/Porites_sp_v1.2/mitogenome/mitogenome.fasta
+# ONT reads of the same individual (Porechop-trimmed)
+reads: ../../data/ont_reads.fastq.gz
+# the five nuclear markers of Hellberg et al. 2016, their GenBank set only, primers incl. MM271f2 / MM271R
+loci: ../assets/loci_hellberg.tsv
+primers: ../assets/primers_hellberg.tsv
+genbank_sources: ../assets/genbank_sources_hellberg.tsv
+outdir: results/Porites_sp_v1_2

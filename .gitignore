@@ -115,8 +115,9 @@ Thumbs.db
 *credentials*
 .netrc
 
-# ---- docs folders (any depth): not tracked until cleaned up ----
+# ---- docs and notes folders (any depth): not tracked until cleaned up ----
 docs/
+notes/
 
 # ---- manuscript supplement (built outside the pipelines) ----
 supplement_ms/
@@ -132,15 +133,14 @@ introgression/plots/*
 !introgression/plots/scripts/
 species_tree/plots/*
 !species_tree/plots/scripts/
-5-markers/plots/*
+hellberg_analysis/plots/*
 shared/plots/*
-!5-markers/plots/scripts/
+!hellberg_analysis/plots/scripts/
 Rplots.pdf
 */Binac2-t/
 
-# ---- 5-markers: scratch checks, papers, session helpers ----
-5-markers/blast/
-5-markers/*.pdf
+# ---- hellberg_analysis: papers, session helpers ----
+hellberg_analysis/*.pdf
 restart.claude.sh
 .claude/
 

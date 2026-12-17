@@ -44,7 +44,7 @@ gs  <- file.path(asm, "kmer_spectrum/genomescope_all_reads_v1.1/transformed_line
 gs_noheader <- file.path(asm, "kmer_spectrum/genomescope_all_reads_v1.1_noheader/transformed_linear_plot.png")
 snail <- file.path(asm, "btk/snail.png")
 photo <- "data/20230907_ID_GA_Por_15_P9073419 (1).jpeg"
-network <- "5-markers/plots/pofad_network/pofad_network_all.rds"
+network <- "hellberg_analysis/plots/pofad_network/pofad_network_all.rds"
 need(gs_noheader, snail, photo, network)
 run("shared/scripts/assembly_composite.R", "photo", shQuote(photo), snail, file.path(out, "composite_1a"))
 run("shared/scripts/assembly_composite.R", "network", snail, network, file.path(out, "composite_1b"))
@@ -67,10 +67,10 @@ run("shared/scripts/species_tree_composite.R", file.path(out, "composite_3c"), f
     file.path(parts, "astral_quartets_narrow_large.rds"), file.path(parts, "concat_phylogram_narrow_large.rds"))
 # 3d: A the POFAD network (turned 40 degrees clockwise: its widest, flattest orientation; legend in two columns at
 # the bottom right), as large as the Letter page allows (10 in tall, gap 0.15 in) and centred on the page, above B as 3a
-net_dir <- "5-markers/plots/pofad_network"
+net_dir <- "hellberg_analysis/plots/pofad_network"
 need(file.path(net_dir, "pofad_network_all.nodes.tsv"))
-run("5-markers/plots/scripts/pofad_network.R", file.path(net_dir, "pofad_network_all"),
-    "5-markers/hellberg/results/Porites_sp_v1_2/06_pofad/all_loci/all_loci/pofad_individuals.tsv",
+run("hellberg_analysis/plots/scripts/pofad_network.R", file.path(net_dir, "pofad_network_all"),
+    "hellberg_analysis/hellberg/results/Porites_sp_v1_2/06_pofad/all_loci/all_loci/pofad_individuals.tsv",
     file.path(parts, "pofad_network_rot"), "-40", "bottomright", "2")
 a3 <- readRDS(file.path(out, "composite_3a.rds")); net <- readRDS(file.path(parts, "pofad_network_rot.rds"))
 net_h <- min((7.5 - 0.2) * attr(net, "aspect"), 10 - a3$height - 0.15)

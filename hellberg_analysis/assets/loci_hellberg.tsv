@@ -1,0 +1,6 @@
+locus	kind	target	bpp	note
+ATPsb	nuclear	assembly	no	ATP synthase beta intron (Hellberg 2016 scn marker)
+An1	nuclear	assembly	no	PorAn1 (Hellberg 2016 scn marker)
+MM32	nuclear	assembly	no	yolk-protein exon (Hellberg 2016 scn marker; same exon as MM100)
+MM100	nuclear	assembly	no	yolk-protein exon (Hellberg 2016 scn marker; same exon as MM32)
+MM271	nuclear	assembly	no	lipocalin intron (Hellberg 2016 scn marker; 5 copies in the target)
