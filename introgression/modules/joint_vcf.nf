@@ -1,5 +1,4 @@
-// modules/joint_vcf.nf -- Joint VCFs of the target and the references (quartet: steps 05-07; panel: 08-09).
-// Included by ../main.nf; results layout: the output block there.
+// Joint VCF of the target and a set of references.
 
 process JOINT_VCF {
     tag "${set}"

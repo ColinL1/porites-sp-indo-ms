@@ -1,5 +1,4 @@
-// modules/07_twisst_robustness.nf -- Twisst over the grid of window sizes, tree methods and target representations.
-// Included by ../main.nf; results layout: the output block there.
+// Twisst over window sizes, tree methods and representations of the target.
 
 process ROBUSTNESS_TREES {
     container params.tools_container

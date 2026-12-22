@@ -1,5 +1,4 @@
-// modules/08_hyde.nf -- HyDe hybridization test, one run per non-parent species as outgroup.
-// Included by ../main.nf; results layout: the output block there.
+// HyDe hybridization test.
 
 process HYDE {
     container params.tools_container

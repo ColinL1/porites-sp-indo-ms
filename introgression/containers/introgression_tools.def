@@ -1,6 +1,4 @@
-# Tools without a BioContainers image, at pinned versions, plus the Python packages of ../bin/, plus minimap2 / samtools / bcftools / htslib for the steps that
-# pipe them together (no BioContainers image combines these versions).
-#
+# Tools of the introgression pipeline without a BioContainers image, and the Python packages of ../bin/.
 #   apptainer build --fakeroot ~/SINGULARITY_CACHE/introgression_tools_1.0.sif introgression_tools.def
 #
 # Dsuite 0.5 r58 (a547f99), HyDe / phyde 1.0.2, Twisst (a5e1003), genomics_general (3924344),

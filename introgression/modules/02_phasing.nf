@@ -1,5 +1,4 @@
-// modules/02_phasing.nf -- Phasing per scaffold (WhatsHap), phase stats and the haplotagged BAM.
-// Included by ../main.nf; results layout: the output block there.
+// SNVs phased per scaffold, phasing statistics and haplotagged reads.
 
 process SPLIT_SNVS {
     container params.tools_container

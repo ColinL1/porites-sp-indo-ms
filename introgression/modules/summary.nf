@@ -1,5 +1,4 @@
-// modules/summary.nf -- One row per test: summary/results.tsv.
-// Included by ../main.nf; results layout: the output block there.
+// Table with one row per test.
 
 process SUMMARY {
     container params.tools_container

@@ -1,5 +1,4 @@
-// modules/10_mitogenome.nf -- Mitogenome of the target (given, or assembled from the reads) and the mito tree.
-// Included by ../main.nf; results layout: the output block there.
+// Mitogenome of the target, given or assembled from the reads, and the mitogenome tree.
 
 process MITO_READS {
     container params.tools_container
@@ -72,7 +71,7 @@ process MITO_SEQUENCES {
     path target_mito
     val source
     path bait
-    path references               // fasta and mito columns: ref/<file>, mito/<file>, as staged below
+    path references               // fasta and mito columns: ref/<file> and mito/<file>
     path ref_fastas, stageAs: 'ref/*'
     path ref_mitos, stageAs: 'mito/*'
 

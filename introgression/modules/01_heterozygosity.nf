@@ -1,5 +1,4 @@
-// modules/01_heterozygosity.nf -- Reads mapped to the target, SNVs called (Clair3) and filtered, read depth.
-// Included by ../main.nf; results layout: the output block there.
+// ONT reads mapped to the target, SNVs called and filtered, read depth.
 
 process MAP_READS {
     tag "${params.name}"

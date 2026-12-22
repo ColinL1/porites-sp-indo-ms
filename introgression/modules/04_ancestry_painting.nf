@@ -1,5 +1,4 @@
-// modules/04_ancestry_painting.nf -- Diagnostic sites of the two parents and the painting of the target haplotypes.
-// Included by ../main.nf; results layout: the output block there.
+// Diagnostic sites of the two parents and the ancestry of the target haplotypes.
 
 process ANCESTRY_PAINTING {
     tag "${params.name}"

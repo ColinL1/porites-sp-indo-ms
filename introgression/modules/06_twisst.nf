@@ -1,5 +1,4 @@
-// modules/06_twisst.nf -- Genotypes, Twisst topology weights per outgroup, and their plots.
-// Included by ../main.nf; results layout: the output block there.
+// Twisst topology weights per outgroup.
 
 process GENO {
     container params.tools_container

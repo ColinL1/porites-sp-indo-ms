@@ -1,5 +1,4 @@
-// modules/05_d_statistics.nf -- Dsuite Dtrios, one run per outgroup.
-// Included by ../main.nf; results layout: the output block there.
+// D-statistics with Dsuite, one run per outgroup.
 
 process DSUITE {
     tag "${og}"

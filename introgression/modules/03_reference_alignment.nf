@@ -1,5 +1,4 @@
-// modules/03_reference_alignment.nf -- Every reference assembly projected onto the target (minimap2, paftools).
-// Included by ../main.nf; results layout: the output block there.
+// One reference assembly aligned to the target: callable regions and variants.
 
 process ALIGN_REFERENCE {
     tag "${name}"

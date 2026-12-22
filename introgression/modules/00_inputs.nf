@@ -1,7 +1,4 @@
-// modules/00_inputs.nf -- Inputs: the target assembly (indexed) and the scaffold set. The reference panel
-// (references.tsv) is read in ../main.nf, so a panel change does not change target.fa and with it the cached
-// mapping, Clair3 and phasing.
-// Included by ../main.nf; results layout: the output block there.
+// Target assembly with index, and the scaffolds to analyse.
 
 process INPUTS {
     container params.tools_container

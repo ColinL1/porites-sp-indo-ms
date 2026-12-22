@@ -1,5 +1,4 @@
-// modules/09_pca_admixture.nf -- PCA and ADMIXTURE on the panel joint VCF.
-// Included by ../main.nf; results layout: the output block there.
+// PCA and ADMIXTURE of all genomes.
 
 process PCA {
     container params.tools_container
@@ -17,8 +16,8 @@ process PCA {
     """
     bcftools view -m2 -M2 -v snps -e 'F_MISSING>0.10' -q 0.05:minor ${vcf} -Oz -o panel_filtered.vcf.gz
     tabix -f -p vcf panel_filtered.vcf.gz
-    pca_admixture.py --vcf panel_filtered.vcf.gz --references ${references} --target_name ${params.name} \\
-      --outdir . --pca_only
+    pca.py --vcf panel_filtered.vcf.gz --references ${references} --target_name ${params.name} \\
+      --outdir .
     """
 
     stub:
