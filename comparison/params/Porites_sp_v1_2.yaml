@@ -22,6 +22,7 @@ interproscan_data: ../data/interproscan_data
 
 funannotate_force: true      # 5 short simple-repeat scaffolds use 3 bases (no genes on them); as in GenomeMaker porites_binac2.config
 compare_synteny: true
-# compare_synteny: false needs a ProteinOrtho table made without -synteny:
+# manuscript run: --compare_synteny false --outdir results/Porites_sp_v1_2-no-synt
+# ready-made ProteinOrtho table instead (made without -synteny):
 # compare_proteinortho: path/to/table.proteinortho.tsv
 outdir: results/Porites_sp_v1_2

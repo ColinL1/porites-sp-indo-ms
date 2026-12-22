@@ -3,7 +3,7 @@
 // Processes of the Porites comparative analysis (main.nf): reduce an annotated genome to bare
 // gene models for re-annotation with the functional annotation (08_functional_annotation.nf),
 // and run `funannotate compare`. Every process takes the genome name (sp) as an input, so all
-// genomes run in one Nextflow run. Resources: process_resource.config.
+// genomes run in one Nextflow run. Resources: process_resources.config.
 // ============================================================
 
 nextflow.enable.dsl = 2
