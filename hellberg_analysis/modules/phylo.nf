@@ -1,4 +1,4 @@
-// modules/phylo.nf -- Where the target falls in each gene tree (TREE_SUMMARY).
+// Position of the target in each gene tree.
 
 process TREE_SUMMARY {
     tag "${locus}"

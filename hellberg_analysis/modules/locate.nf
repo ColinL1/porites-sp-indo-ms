@@ -1,4 +1,4 @@
-// modules/locate.nf -- Each locus found in the target: BLAST of its references, regions, copies, primers, genes.
+// Position of every locus in the target.
 
 process MAKEBLASTDB {
     container 'quay.io/biocontainers/blast:2.17.0--hb02a186_1'

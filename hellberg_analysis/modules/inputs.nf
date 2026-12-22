@@ -1,4 +1,4 @@
-// modules/inputs.nf -- The target: assembly (+ mitogenome, renamed 'mito'), indexed.
+// The target: assembly and mitogenome (named 'mito') in one indexed FASTA.
 
 process TARGET_FASTA {
     container 'community.wave.seqera.io/library/python_pysam:c55cdf8461be52e7'

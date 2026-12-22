@@ -1,4 +1,4 @@
-// modules/references.nf -- Published marker sequences: GenBank records and Dryad files, sorted by locus.
+// Published marker sequences from GenBank and Dryad, one FASTA per locus.
 
 process FETCH_GENBANK {
     tag "${source}"

@@ -1,5 +1,4 @@
-// subworkflows/locate_loci.nf -- Every locus located in the target by BLAST of its references: region, copies,
-// primer fit, overlapping gene models.
+// Region, copies, primer fit and gene models of every locus in the target.
 
 include { MAKEBLASTDB; BLAST_LOCUS; LOCATE_LOCUS } from '../modules/locate.nf'
 

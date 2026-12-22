@@ -1,4 +1,4 @@
-// modules/alleles.nf -- The target's two alleles per nuclear locus: SNVs phased with WhatsHap, applied to the locus span.
+// Phased SNVs of the target and its sequences per locus.
 
 process WHATSHAP_PHASE {
     tag "${params.name}"

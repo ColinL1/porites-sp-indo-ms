@@ -1,6 +1,4 @@
-// modules/hellberg.nf -- The Hellberg et al. 2016 analysis with the target added: that study's sequences of its
-// five nuclear markers, PRANK alignments, RAxML-NG gene trees rooted on the outgroup species, POFAD distances
-// between individuals and their NeighborNet.
+// Alignments, gene trees, POFAD distances and plots of the Hellberg et al. 2016 markers.
 
 process HELLBERG_SET {
     tag "${locus}"
@@ -32,8 +30,7 @@ process PRANK {
     tuple val(locus), path("${locus}.best.fas")
 
     script:
-    // phylogeny-aware alignment (Hellberg et al. 2016 used PRANKSTER, the PRANK GUI); +F: insertions are
-    // never matched to later insertions (recommended for indel-rich non-coding sequence)
+    // +F: insertions are never matched to later insertions
     """
     prank -d=${seqs} -o=${locus} -DNA +F -once > prank.log 2>&1 || { tail -n 20 prank.log >&2; exit 1; }
     """
@@ -65,7 +62,7 @@ process POFAD {
     container 'community.wave.seqera.io/library/python:3.12.13--bf5c18fa662d47d8'
 
     input:
-    tuple val(set), path(alns, stageAs: 'alns/*')     // set: all_loci, or without_<loci> (a check)
+    tuple val(set), path(alns, stageAs: 'alns/*')     // set: all_loci or without_<loci>
     path meta
 
     output:
@@ -102,7 +99,7 @@ process PLOT_HELLBERG_TREES {
     container 'community.wave.seqera.io/library/r-base_r-ape_r-phytools_r-phangorn:be3443325fe730fa'
 
     input:
-    path trees, stageAs: 'trees/*'     // <locus>.treefile (RAxML-NG, bootstrap support)
+    path trees, stageAs: 'trees/*'     // <locus>.treefile
     path meta
 
     output:
@@ -111,6 +108,6 @@ process PLOT_HELLBERG_TREES {
     script:
     """
     TREE_OUTGROUP=${params.hellberg_outgroup} SUPPORT_NAME=bootstrap \\
-        plot_marker_trees.R ${params.name} ${meta} NONE NONE trees/*.treefile
+        plot_marker_trees.R ${params.name} ${meta} trees/*.treefile
     """
 }

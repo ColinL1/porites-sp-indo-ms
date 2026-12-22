@@ -1,5 +1,4 @@
-// modules/ont.nf -- ONT reads of the target mapped to its own assembly and SNVs called (Clair3).
-// MAP_READS, CLAIR3 and SNV_FILTER as in ../introgression/modules/01_heterozygosity.nf, one container each.
+// ONT reads mapped to the target and SNVs called with Clair3.
 
 process MAP_READS {
     tag "${params.name}"
@@ -28,7 +27,7 @@ process CLAIR3 {
     tuple path(target), path(fai)
     tuple path(bam), path(bai)
     path bed
-    val gvcf                       // true: also write merge_output.gvcf.gz (reference blocks with GQ)
+    val gvcf                       // true: also write merge_output.gvcf.gz
 
     output:
     tuple path('clair3/pileup.vcf.gz'), path('clair3/pileup.vcf.gz.tbi'), emit: pileup

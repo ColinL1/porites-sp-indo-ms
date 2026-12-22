@@ -1,5 +1,4 @@
-// subworkflows/target_alleles.nf -- The target's sequences per locus: two phased alleles for nuclear loci
-// (ONT SNVs around the loci, WhatsHap), the assembly sequence for mitochondrial and ITS loci.
+// Sequences of the target per locus: two phased alleles for nuclear loci, the assembly for the others.
 
 include { CALL_REGIONS } from '../modules/locate.nf'
 include { ONT_SNVS } from './ont_snvs.nf'

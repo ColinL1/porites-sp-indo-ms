@@ -1,5 +1,4 @@
-// subworkflows/marker_references.nf -- Published sequences of every marker: GenBank queries + Dryad files,
-// one reference FASTA per locus and a table of species / individual / allele per sequence.
+// Published sequences per locus, and a table with species, individual and allele.
 
 include { FETCH_GENBANK; PARSE_REFERENCES } from '../modules/references.nf'
 
