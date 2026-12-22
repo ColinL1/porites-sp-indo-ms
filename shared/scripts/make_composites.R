@@ -8,15 +8,15 @@
 #   composite_4        introgression (A ancestry painting, B Twisst along the genome, C Twisst weights)
 #   composite_5a, 5b   genome comparison (5b with the assembly/annotation table)
 #   composite_S1       introgression supplement (A ADMIXTURE, B mitogenome tree)
-# The composites glue panels saved by each analysis's own plots/run_all.sh (.rds, .png): run those first.
+# The composites glue panels saved by the figure scripts of each analysis (.rds, .png): run the commands in the READMEs first.
 # Panels drawn only for a composite are drawn here, with the analysis scripts, into shared/plots/parts/.
-# Exception: GenomeScope's plots (its container) stay in genome-assembly-annotation/plots/run_all.sh, including
+# Exception: GenomeScope's plots (its container) are made with the commands in genome-assembly-annotation/README.md, including
 # the taller-device fit used only by 1c.
 # usage: Rscript shared/scripts/make_composites.R      (from any folder; env: conda env r_env_DESeq2)
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 setwd(file.path(script_dir, "..", ".."))           # repository root: all paths below are relative to it
 
-## ---------------------------------------------------------------- inputs (the defaults of the run_all.sh scripts)
+## ---------------------------------------------------------------- inputs (the output paths of the README commands)
 asm   <- "genome-assembly-annotation/plots"
 tree  <- "species_tree/plots"
 intro <- "introgression/plots"
@@ -36,7 +36,7 @@ run <- function(script, ...) {
 }
 need <- function(...) {
   f <- c(...); miss <- f[!file.exists(f)]
-  if (length(miss)) stop("missing (run that analysis's plots/run_all.sh first):\n  ", paste(miss, collapse = "\n  "))
+  if (length(miss)) stop("missing (run the figure commands in that analysis's README first):\n  ", paste(miss, collapse = "\n  "))
 }
 
 ## ---------------------------------------------------------------- 1. genome assembly
