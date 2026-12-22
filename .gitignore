@@ -139,7 +139,7 @@ shared/plots/*
 Rplots.pdf
 */Binac2-t/
 
-# ---- fonts: PP Mori may not be redistributed (see the README) ----
+# ---- fonts: PP Mori may not be redistributed (see shared/README.md) ----
 shared/fonts/
 
 # ---- hellberg_analysis: papers, session helpers ----
