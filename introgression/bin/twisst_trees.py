@@ -1,61 +1,70 @@
 #!/usr/bin/env python3
-"""
-Neighbour-joining trees of non-overlapping W-SNP windows for {parent1, parent2, target_a,
-target_b, outgroup}, from the quartet geno file. The target is split into two
-pseudo-haplotypes, heterozygous sites resolved at random (seed 1). Distances are exact
-fractions and NJ follows every tie (common.nj_all): a window with tied joins gets one tree per
-tied topology, and twisst_average.py later gives them equal weight. Writes <prefix>_trees.nwk
-(one or more trees per window), <prefix>_tree_window.txt (window number of each tree),
-<prefix>_windows.tsv and <prefix>_groups.tsv.
-"""
-import argparse, collections, gzip, random
-from common import read_references, by_role, nj_all, p_distances
+"""Neighbour-joining trees of non-overlapping SNP windows, for parent1, parent2, the target and one outgroup.
 
-ap = argparse.ArgumentParser(description=__doc__)
-ap.add_argument("--geno", required=True)
-ap.add_argument("--references", required=True)
-ap.add_argument("--target_name", required=True)
-ap.add_argument("--outgroup", required=True)
-ap.add_argument("--window", type=int, default=50)
-ap.add_argument("--prefix", required=True)
-a = ap.parse_args()
+The target is split into two pseudo-haplotypes, with heterozygous sites assigned at random (seed 1). Windows with
+tied joins get one tree per topology; twisst_average.py gives these equal weight.
+
+Outputs: <prefix>_trees.nwk, <prefix>_tree_window.txt (window number of each tree), <prefix>_windows.tsv,
+<prefix>_groups.tsv
+"""
+import argparse
+import collections
+import gzip
+import random
+
+from common import nj_all, p_distances, parents, read_references
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--geno", required=True)
+parser.add_argument("--references", required=True)
+parser.add_argument("--target_name", required=True)
+parser.add_argument("--outgroup", required=True)
+parser.add_argument("--window", type=int, default=50, help="SNPs per window")
+parser.add_argument("--prefix", required=True)
+args = parser.parse_args()
 random.seed(1)
 
-refs = read_references(a.references)
-P1, P2, T, OG, W = by_role(refs, "parent1")[0], by_role(refs, "parent2")[0], a.target_name, a.outgroup, a.window
-hdr = gzip.open(a.geno, "rt").readline().split()
-idx = {n: hdr.index(n) for n in (P1, P2, T, OG)}
-taxa = [P1, P2, f"{T}_a", f"{T}_b", OG]
+target, outgroup, size = args.target_name, args.outgroup, args.window
+parent1, parent2 = parents(read_references(args.references))
+haplotype_a, haplotype_b = f"{target}_a", f"{target}_b"
+taxa = [parent1, parent2, haplotype_a, haplotype_b, outgroup]
 
-rows_by_chrom = collections.defaultdict(list)
-with gzip.open(a.geno, "rt") as fh:
-    next(fh)
-    for line in fh:
-        f = line.split()
-        row = {tx: f[idx[tx]].split("/")[0] for tx in (P1, P2, OG)}
-        if "N" in row.values():
-            continue
-        g = f[idx[T]].split("/")
-        if g[0] == "N":
-            continue
-        if g[0] != g[1] and random.random() < 0.5:
-            g = [g[1], g[0]]
-        row[f"{T}_a"], row[f"{T}_b"] = g[0], g[1]
-        rows_by_chrom[f[0]].append((int(f[1]), row))
+# ---- sites called in all four genomes
 
-nwin = ntree = 0
-with open(f"{a.prefix}_trees.nwk", "w") as trees, open(f"{a.prefix}_windows.tsv", "w") as meta, \
-        open(f"{a.prefix}_tree_window.txt", "w") as tw:
-    meta.write("chrom\tstart\tend\tn\n")
-    for chrom, rows in rows_by_chrom.items():
-        rows.sort(key=lambda x: x[0])
-        for i in range(0, len(rows) - W + 1, W):
-            block = [r for _, r in rows[i:i + W]]
-            seqs = {t: "".join(r[t] for r in block) for t in taxa}
-            for nwk in nj_all(taxa, p_distances(seqs, taxa)):
-                trees.write(nwk + "\n"); tw.write(f"{nwin}\n"); ntree += 1
-            meta.write(f"{chrom}\t{rows[i][0]}\t{rows[i+W-1][0]}\t{W}\n")
-            nwin += 1
-with open(f"{a.prefix}_groups.tsv", "w") as g:
-    g.write(f"{P1}\t{P1}\n{P2}\t{P2}\n{T}_a\t{T}\n{T}_b\t{T}\n{OG}\t{OG}\n")
-print(f"{OG}: {nwin} windows, {ntree} trees ({ntree - nwin} extra from tied joins)")
+sites = collections.defaultdict(list)   # chrom -> [(pos, {taxon: base}), ...]
+with gzip.open(args.geno, "rt") as handle:
+    column = {name: i for i, name in enumerate(next(handle).split())}
+    for line in handle:
+        fields = line.split()
+        bases = {name: fields[column[name]].split("/")[0] for name in (parent1, parent2, outgroup)}
+        alleles = fields[column[target]].split("/")
+        if "N" in bases.values() or alleles[0] == "N":
+            continue
+        if alleles[0] != alleles[1] and random.random() < 0.5:
+            alleles.reverse()
+        bases[haplotype_a], bases[haplotype_b] = alleles
+        sites[fields[0]].append((int(fields[1]), bases))
+
+# ---- trees
+
+n_windows = n_trees = 0
+with open(f"{args.prefix}_trees.nwk", "w") as trees, \
+        open(f"{args.prefix}_tree_window.txt", "w") as tree_windows, \
+        open(f"{args.prefix}_windows.tsv", "w") as windows:
+    windows.write("chrom\tstart\tend\tn\n")
+    for chrom, chrom_sites in sites.items():
+        chrom_sites.sort(key=lambda site: site[0])
+        for i in range(0, len(chrom_sites) - size + 1, size):
+            window = chrom_sites[i:i + size]
+            seqs = {taxon: "".join(bases[taxon] for _, bases in window) for taxon in taxa}
+            for newick in nj_all(taxa, p_distances(seqs, taxa)):
+                trees.write(newick + "\n")
+                tree_windows.write(f"{n_windows}\n")
+                n_trees += 1
+            windows.write(f"{chrom}\t{window[0][0]}\t{window[-1][0]}\t{size}\n")
+            n_windows += 1
+
+with open(f"{args.prefix}_groups.tsv", "w") as out:
+    for taxon, group in zip(taxa, (parent1, parent2, target, target, outgroup)):
+        out.write(f"{taxon}\t{group}\n")
+print(f"{outgroup}: {n_windows} windows, {n_trees} trees ({n_trees - n_windows} extra from tied joins)")

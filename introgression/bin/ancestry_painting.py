@@ -1,198 +1,272 @@
 #!/usr/bin/env python3
-"""
-Per-haplotype ancestry painting from the haplotagged ONT reads.
+"""Ancestry of the two haplotypes of the target at the diagnostic sites, from the haplotagged ONT reads.
 
-At every diagnostic site, pile up the reads of haplotype 1 and haplotype 2 (HP tag) and call
-the base each haplotype carries (>= MIN_READS reads, >= MIN_FRAC agreement, base quality >= 7).
-Each haplotype allele is classed P1 (parent1 allele), P2 (parent2 allele) or other, and the
-site pattern is HOM_P1, HOM_P2, HET_opposite (one haplotype each: the F1 pattern), half_* (one
-haplotype resolved) or other. Aggregated per phase block (>= 10 sites) and per 100 kb window.
+Each haplotype allele is P1 (parent1), P2 (parent2), o (other) or ? (no call). Site patterns:
+  HOM_P1, HOM_P2   both haplotypes carry the allele of the same parent
+  HET_opposite     one haplotype each (pattern of an F1 hybrid)
+  half_<class>     only one haplotype called
+  other            any other combination
 
-Outputs (outdir): site_ancestry.tsv.gz, block_ancestry.tsv, window_ancestry.tsv,
+Outputs: site_ancestry.tsv.gz, block_ancestry.tsv (phase blocks), window_ancestry.tsv (100 kb),
 ancestry_summary.txt, ancestry_painting.png
 """
-import argparse, collections, gzip, sys
+import argparse
+import collections
+import gzip
+import sys
 from multiprocessing import Pool
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pysam
-import matplotlib; matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from common import read_references, by_role
+from common import parents, read_references
 
-ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--diag", required=True, help="diagnostic_sites.tsv.gz")
-ap.add_argument("--bam", required=True, help="haplotagged BAM")
-ap.add_argument("--fai", required=True)
-ap.add_argument("--references", required=True)
-ap.add_argument("--outdir", required=True)
-ap.add_argument("--threads", type=int, default=32)
-a = ap.parse_args()
-
-WIN = 100_000
-MIN_READS = 3      # per haplotype to make a call
-MIN_FRAC = 0.75    # consensus fraction
+WINDOW = 100_000
+MIN_READS = 3             # reads per haplotype for a call
+MIN_FRACTION = 0.75       # share of the reads that agree
+MIN_BASE_QUALITY = 7
 MIN_BLOCK_SITES = 10
-CHUNK = 1_000_000   # pileup jobs of 1 Mb, so all threads are used
-refs = read_references(a.references)
-P1, P2 = by_role(refs, "parent1")[0], by_role(refs, "parent2")[0]
+CHUNK = 1_000_000         # bp per pileup job
+MIN_PLOT_LENGTH = 3_000_000
+MAX_PLOT_SCAFFOLDS = 30
 
-diag = collections.defaultdict(dict)
-with gzip.open(a.diag, "rt") as fh:
-    next(fh)
-    for line in fh:
-        c, p, ref, b1, b2 = line.rstrip("\n").split("\t")
-        diag[c][int(p)] = (ref, b1, b2)
+Site = collections.namedtuple("Site", "chrom pos ref p1 p2 h1 h2 h1_class h2_class ps pattern")
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--diag", required=True, help="diagnostic_sites.tsv.gz")
+parser.add_argument("--bam", required=True, help="haplotagged BAM")
+parser.add_argument("--fai", required=True)
+parser.add_argument("--references", required=True)
+parser.add_argument("--outdir", required=True)
+parser.add_argument("--threads", type=int, default=32)
+args = parser.parse_args()
+
+parent1, parent2 = parents(read_references(args.references))
+
+diagnostic = collections.defaultdict(dict)   # chrom -> pos -> (ref, parent1 allele, parent2 allele)
+with gzip.open(args.diag, "rt") as handle:
+    next(handle)
+    for line in handle:
+        chrom, pos, ref, allele1, allele2 = line.rstrip("\n").split("\t")
+        diagnostic[chrom][int(pos)] = (ref, allele1, allele2)
 
 
-def hap_base(counts):
-    tot = sum(counts.values())
-    if tot < MIN_READS:
+def haplotype_base(counts):
+    """Consensus base of one haplotype, or None."""
+    total = sum(counts.values())
+    if total < MIN_READS:
         return None
-    b, n = max(counts.items(), key=lambda x: x[1])
-    return b if n / tot >= MIN_FRAC else None
+    base, n = max(counts.items(), key=lambda item: item[1])
+    return base if n / total >= MIN_FRACTION else None
+
+
+def allele_class(base, allele1, allele2):
+    if base is None:
+        return "?"
+    if base == allele1:
+        return "P1"
+    if base == allele2:
+        return "P2"
+    return "o"
+
+
+def site_pattern(class1, class2):
+    if {class1, class2} <= {"P1", "P2"}:
+        return "HET_opposite" if class1 != class2 else f"HOM_{class1}"
+    if "?" in (class1, class2):
+        return "half_" + (class1 if class2 == "?" else class2)
+    return "other"
+
+
+def count_bases(chrom, start, end, positions):
+    """Read counts at the positions: {haplotype: {pos: Counter(base)}} and {pos: Counter(phase set)}."""
+    bases = {1: collections.defaultdict(collections.Counter), 2: collections.defaultdict(collections.Counter)}
+    phase_sets = collections.defaultdict(collections.Counter)
+    bam = pysam.AlignmentFile(args.bam)
+    for column in bam.pileup(chrom, start, end, min_base_quality=MIN_BASE_QUALITY, truncate=True,
+                             stepper="samtools", ignore_orphans=False, max_depth=200):
+        pos = column.reference_pos + 1
+        if pos not in positions:
+            continue
+        for read in column.pileups:
+            if read.is_del or read.is_refskip or read.query_position is None:
+                continue
+            alignment = read.alignment
+            if not alignment.has_tag("HP"):
+                continue
+            base = alignment.query_sequence[read.query_position].upper()
+            if base not in "ACGT":
+                continue
+            haplotype = alignment.get_tag("HP")
+            if haplotype in bases:
+                bases[haplotype][pos][base] += 1
+            if alignment.has_tag("PS"):
+                phase_sets[pos][alignment.get_tag("PS")] += 1
+    return bases, phase_sets
 
 
 def process_chunk(job):
+    """Sites of one chunk with at least one haplotype called."""
     chrom, start, end = job
-    sites = {p: v for p, v in diag[chrom].items() if start < p <= end}
-    want = set(sites)
-    bam = pysam.AlignmentFile(a.bam)
-    h1c = collections.defaultdict(collections.Counter)
-    h2c = collections.defaultdict(collections.Counter)
-    psv = collections.defaultdict(collections.Counter)
-    for col in bam.pileup(chrom, start, end, min_base_quality=7, truncate=True, stepper="samtools",
-                          ignore_orphans=False, max_depth=200):
-        pos1 = col.reference_pos + 1
-        if pos1 not in want:
-            continue
-        for pr in col.pileups:
-            if pr.is_del or pr.is_refskip or pr.query_position is None:
-                continue
-            aln = pr.alignment
-            if not aln.has_tag("HP"):
-                continue
-            hp = aln.get_tag("HP")
-            base = aln.query_sequence[pr.query_position].upper()
-            if base not in "ACGT":
-                continue
-            if hp == 1:
-                h1c[pos1][base] += 1
-            elif hp == 2:
-                h2c[pos1][base] += 1
-            if aln.has_tag("PS"):
-                psv[pos1][aln.get_tag("PS")] += 1
-    out = []
-    for pos1, (ref, b1, b2) in sites.items():
-        h1, h2 = hap_base(h1c.get(pos1, {})), hap_base(h2c.get(pos1, {}))
+    positions = {pos: alleles for pos, alleles in diagnostic[chrom].items() if start < pos <= end}
+    bases, phase_sets = count_bases(chrom, start, end, positions)
+    sites = []
+    for pos, (ref, allele1, allele2) in positions.items():
+        h1 = haplotype_base(bases[1].get(pos, {}))
+        h2 = haplotype_base(bases[2].get(pos, {}))
         if h1 is None and h2 is None:
             continue
-        ps = psv[pos1].most_common(1)[0][0] if psv.get(pos1) else -1
-
-        def cls(b):
-            if b is None: return "?"
-            if b == b1 and b != b2: return "P1"
-            if b == b2 and b != b1: return "P2"
-            return "o"
-        c1, c2 = cls(h1), cls(h2)
-        if c1 in ("P1", "P2") and c2 in ("P1", "P2"):
-            pattern = "HET_opposite" if c1 != c2 else f"HOM_{c1}"
-        elif "?" in (c1, c2):
-            pattern = "half_" + (c1 if c2 == "?" else c2)
-        else:
-            pattern = "other"
-        out.append((chrom, pos1, ref, b1, b2, h1 or ".", h2 or ".", c1, c2, ps, pattern))
-    return out
+        class1, class2 = allele_class(h1, allele1, allele2), allele_class(h2, allele1, allele2)
+        phase_set = phase_sets[pos].most_common(1)[0][0] if phase_sets.get(pos) else -1
+        sites.append(Site(chrom, pos, ref, allele1, allele2, h1 or ".", h2 or ".", class1, class2, phase_set,
+                          site_pattern(class1, class2)))
+    return sites
 
 
-def side(f):
-    return "?" if f != f else ("P1" if f >= .8 else "P2" if f <= .2 else "mixed")
+def fraction(n1, n2):
+    return n1 / (n1 + n2) if n1 + n2 else float("nan")
 
 
-if __name__ == "__main__":
-    jobs = [(c, s, s + CHUNK) for c in diag for s in range(0, max(diag[c]) + 1, CHUNK)]
-    with Pool(a.threads) as pool:
-        rows = sorted(r for sub in pool.map(process_chunk, jobs, chunksize=1) for r in sub)
-    print(f"{len(rows)} diagnostic sites with a haplotype-resolved call", file=sys.stderr)
-    od = a.outdir
-    with gzip.open(f"{od}/site_ancestry.tsv.gz", "wt") as o:
-        o.write("chrom\tpos\tref\tp1\tp2\th1\th2\th1_class\th2_class\tps\tpattern\n")
-        for r in rows:
-            o.write("\t".join(map(str, r)) + "\n")
+def parent_side(p1_fraction):
+    """Parent that a haplotype of a phase block comes from."""
+    if p1_fraction != p1_fraction:
+        return "?"
+    if p1_fraction >= 0.8:
+        return "P1"
+    return "P2" if p1_fraction <= 0.2 else "mixed"
 
-    pat = collections.Counter(r[10] for r in rows)
-    h1P1 = sum(r[7] == "P1" for r in rows); h1P2 = sum(r[7] == "P2" for r in rows)
-    h2P1 = sum(r[8] == "P1" for r in rows); h2P2 = sum(r[8] == "P2" for r in rows)
-    n1, n2 = h1P1 + h2P1, h1P2 + h2P2
 
-    blk = collections.defaultdict(collections.Counter)
-    for chrom, pos, ref, b1, b2, h1, h2, c1, c2, ps, pattern in rows:
-        if ps == -1: continue
-        b = blk[(chrom, ps)]
-        b["n"] += 1
-        b["start"] = pos if b["start"] == 0 else min(b["start"], pos)
-        b["end"] = max(b["end"], pos)
-        b["h1" + c1] += 1; b["h2" + c2] += 1; b[pattern] += 1
-    bc = collections.Counter()
-    with open(f"{od}/block_ancestry.tsv", "w") as o:
-        o.write("chrom\tps\tstart\tend\tn\th1_P1\th1_P2\th2_P1\th2_P2\thet_opposite\thom_P1\thom_P2\th1_P1frac\th2_P1frac\tcall\n")
-        for (chrom, ps), b in sorted(blk.items()):
-            if b["n"] < MIN_BLOCK_SITES: continue
-            a1, a2 = b["h1P1"] + b["h1P2"], b["h2P1"] + b["h2P2"]
-            f1 = b["h1P1"] / a1 if a1 else float("nan"); f2 = b["h2P1"] / a2 if a2 else float("nan")
-            s1, s2 = side(f1), side(f2)
-            call = ("opposite" if {s1, s2} == {"P1", "P2"} else f"both_{s1}" if s1 == s2 and s1 in ("P1", "P2")
-                    else f"{s1}/{s2}")
-            bc[call] += 1
-            o.write(f"{chrom}\t{ps}\t{b['start']}\t{b['end']}\t{b['n']}\t{b['h1P1']}\t{b['h1P2']}\t{b['h2P1']}\t{b['h2P2']}\t"
-                    f"{b['HET_opposite']}\t{b['HOM_P1']}\t{b['HOM_P2']}\t{f1:.3f}\t{f2:.3f}\t{call}\n")
+def block_call(side1, side2):
+    if {side1, side2} == {"P1", "P2"}:
+        return "opposite"
+    if side1 == side2 and side1 in ("P1", "P2"):
+        return f"both_{side1}"
+    return f"{side1}/{side2}"
 
-    win = collections.defaultdict(collections.Counter)
-    for chrom, pos, ref, b1, b2, h1, h2, c1, c2, ps, pattern in rows:
-        w = win[(chrom, pos // WIN)]
-        for tag, c in (("h1", c1), ("h2", c2)):
-            if c in ("P1", "P2"): w[tag + c] += 1
-        w[pattern] += 1; w["n"] += 1
-    with open(f"{od}/window_ancestry.tsv", "w") as o:
-        o.write("chrom\twin_start\tn\th1_P1\th1_P2\th2_P1\th2_P2\thet_opposite\thom_P1\thom_P2\th1_P1frac\th2_P1frac\n")
-        for (chrom, wi), w in sorted(win.items()):
-            a1, a2 = w["h1P1"] + w["h1P2"], w["h2P1"] + w["h2P2"]
-            f1 = w["h1P1"] / a1 if a1 else float("nan"); f2 = w["h2P1"] / a2 if a2 else float("nan")
-            o.write(f"{chrom}\t{wi*WIN}\t{w['n']}\t{w['h1P1']}\t{w['h1P2']}\t{w['h2P1']}\t{w['h2P2']}\t"
-                    f"{w['HET_opposite']}\t{w['HOM_P1']}\t{w['HOM_P2']}\t{f1:.3f}\t{f2:.3f}\n")
 
-    with open(f"{od}/ancestry_summary.txt", "w") as o:
-        o.write(f"parent1 (P1) = {P1}; parent2 (P2) = {P2}\n")
-        o.write(f"diagnostic sites: {sum(len(v) for v in diag.values())}\n")
-        o.write(f"sites with >= 1 haplotype-resolved call: {len(rows)}\n\nsite patterns:\n")
-        for k, v in pat.most_common():
-            o.write(f"  {k:14s} {v:9d}  ({100*v/len(rows):.1f}%)\n")
-        o.write(f"\nallele matches genome-wide: P1={n1}  P2={n2}  P1_fraction={n1/(n1+n2):.4f}\n")
-        o.write(f"  H1: P1={h1P1} P2={h1P2}  P1_fraction={h1P1/(h1P1+h1P2):.4f}\n")
-        o.write(f"  H2: P1={h2P1} P2={h2P2}  P1_fraction={h2P1/(h2P1+h2P2):.4f}\n\n")
-        o.write(f"phase blocks with >= {MIN_BLOCK_SITES} resolved sites: {sum(bc.values())}\n")
-        for k, v in bc.most_common():
-            o.write(f"  block call {k:12s}: {v}\n")
-    print(open(f"{od}/ancestry_summary.txt").read())
+def aggregate(sites, key):
+    """Counters of allele classes ('h1P1', ...), patterns and sites ('n') per group."""
+    groups = collections.defaultdict(collections.Counter)
+    for site in sites:
+        group = groups[key(site)]
+        group["n"] += 1
+        group["h1" + site.h1_class] += 1
+        group["h2" + site.h2_class] += 1
+        group[site.pattern] += 1
+    return groups
 
-    # stacked fraction of HOM_P1 / HOM_P2 / HET_opposite per window, largest scaffolds
-    fai = [(l.split()[0], int(l.split()[1])) for l in open(a.fai)]
-    present = {c for c, _ in win}
-    big = [c for c, ln in sorted(fai, key=lambda x: -x[1]) if ln >= 3_000_000 and c in present][:30]
-    wd = collections.defaultdict(list)
-    for (chrom, wi), w in win.items():
-        wd[chrom].append((wi * WIN, w["n"], w["HOM_P1"], w["HOM_P2"], w["HET_opposite"]))
-    fig, axes = plt.subplots(len(big), 1, figsize=(15, 1.15 * len(big)), squeeze=False)
-    for ax, chrom in zip(axes[:, 0], big):
-        d = np.array(sorted(wd[chrom]), float)
-        x, nn = d[:, 0] / 1e6, d[:, 1].clip(1)
-        hp1, hp2, het = d[:, 2] / nn, d[:, 3] / nn, d[:, 4] / nn
-        ax.fill_between(x, 0, hp1, color="#1f77b4", alpha=.7, step="mid", label=f"HOM {P1}")
-        ax.fill_between(x, hp1, hp1 + hp2, color="#d62728", alpha=.7, step="mid", label=f"HOM {P2}")
-        ax.fill_between(x, hp1 + hp2, hp1 + hp2 + het, color="#7f7f7f", alpha=.7, step="mid", label="HET opposite")
-        ax.set_ylim(0, 1); ax.set_yticks([0, 1])
+
+COUNT_COLUMNS = ["h1P1", "h1P2", "h2P1", "h2P2", "HET_opposite", "HOM_P1", "HOM_P2"]
+COUNT_HEADER = "h1_P1\th1_P2\th2_P1\th2_P2\thet_opposite\thom_P1\thom_P2\th1_P1frac\th2_P1frac"
+
+
+def count_fields(group):
+    """Fields under COUNT_HEADER."""
+    counts = [str(group[column]) for column in COUNT_COLUMNS]
+    fractions = [fraction(group["h1P1"], group["h1P2"]), fraction(group["h2P1"], group["h2P2"])]
+    return "\t".join(counts + [f"{value:.3f}" for value in fractions])
+
+
+def write_sites(sites):
+    with gzip.open(f"{args.outdir}/site_ancestry.tsv.gz", "wt") as out:
+        out.write("\t".join(Site._fields) + "\n")
+        for site in sites:
+            out.write("\t".join(map(str, site)) + "\n")
+
+
+def write_blocks(sites):
+    """Phase blocks with enough sites; returns the number of blocks per call."""
+    phased = [site for site in sites if site.ps != -1]
+    blocks = aggregate(phased, key=lambda site: (site.chrom, site.ps))
+    positions = collections.defaultdict(list)
+    for site in phased:
+        positions[(site.chrom, site.ps)].append(site.pos)
+    calls = collections.Counter()
+    with open(f"{args.outdir}/block_ancestry.tsv", "w") as out:
+        out.write(f"chrom\tps\tstart\tend\tn\t{COUNT_HEADER}\tcall\n")
+        for (chrom, phase_set), block in sorted(blocks.items()):
+            if block["n"] < MIN_BLOCK_SITES:
+                continue
+            block_positions = positions[(chrom, phase_set)]
+            call = block_call(parent_side(fraction(block["h1P1"], block["h1P2"])),
+                              parent_side(fraction(block["h2P1"], block["h2P2"])))
+            calls[call] += 1
+            out.write(f"{chrom}\t{phase_set}\t{min(block_positions)}\t{max(block_positions)}\t{block['n']}\t"
+                      f"{count_fields(block)}\t{call}\n")
+    return calls
+
+
+def write_windows(sites):
+    windows = aggregate(sites, key=lambda site: (site.chrom, site.pos // WINDOW))
+    with open(f"{args.outdir}/window_ancestry.tsv", "w") as out:
+        out.write(f"chrom\twin_start\tn\t{COUNT_HEADER}\n")
+        for (chrom, index), window in sorted(windows.items()):
+            out.write(f"{chrom}\t{index * WINDOW}\t{window['n']}\t{count_fields(window)}\n")
+    return windows
+
+
+def write_summary(sites, block_calls):
+    n_diagnostic = sum(len(positions) for positions in diagnostic.values())
+    patterns = collections.Counter(site.pattern for site in sites)
+    h1 = collections.Counter(site.h1_class for site in sites)
+    h2 = collections.Counter(site.h2_class for site in sites)
+    n1, n2 = h1["P1"] + h2["P1"], h1["P2"] + h2["P2"]
+    path = f"{args.outdir}/ancestry_summary.txt"
+    with open(path, "w") as out:
+        out.write(f"parent1 (P1) = {parent1}; parent2 (P2) = {parent2}\n")
+        out.write(f"diagnostic sites: {n_diagnostic}\n")
+        out.write(f"sites with >= 1 haplotype-resolved call: {len(sites)}\n\nsite patterns:\n")
+        for pattern, n in patterns.most_common():
+            out.write(f"  {pattern:14s} {n:9d}  ({100 * n / len(sites):.1f}%)\n")
+        out.write(f"\nallele matches genome-wide: P1={n1}  P2={n2}  P1_fraction={fraction(n1, n2):.4f}\n")
+        for name, counts in (("H1", h1), ("H2", h2)):
+            out.write(f"  {name}: P1={counts['P1']} P2={counts['P2']}  "
+                      f"P1_fraction={fraction(counts['P1'], counts['P2']):.4f}\n")
+        out.write(f"\nphase blocks with >= {MIN_BLOCK_SITES} resolved sites: {sum(block_calls.values())}\n")
+        for call, n in block_calls.most_common():
+            out.write(f"  block call {call:12s}: {n}\n")
+    with open(path) as handle:
+        print(handle.read())
+
+
+def plot_windows(windows):
+    """Stacked share of the three main patterns per window, one row per large scaffold."""
+    with open(args.fai) as handle:
+        lengths = [(line.split()[0], int(line.split()[1])) for line in handle]
+    rows = collections.defaultdict(list)
+    for (chrom, index), window in windows.items():
+        rows[chrom].append((index * WINDOW, window["n"], window["HOM_P1"], window["HOM_P2"], window["HET_opposite"]))
+    scaffolds = [chrom for chrom, length in sorted(lengths, key=lambda item: -item[1])
+                 if length >= MIN_PLOT_LENGTH and chrom in rows][:MAX_PLOT_SCAFFOLDS]
+
+    fig, axes = plt.subplots(len(scaffolds), 1, figsize=(15, 1.15 * len(scaffolds)), squeeze=False)
+    for ax, chrom in zip(axes[:, 0], scaffolds):
+        data = np.array(sorted(rows[chrom]), float)
+        x, n = data[:, 0] / 1e6, data[:, 1].clip(1)
+        hom1, hom2, het = data[:, 2] / n, data[:, 3] / n, data[:, 4] / n
+        ax.fill_between(x, 0, hom1, color="#1f77b4", alpha=.7, step="mid", label=f"HOM {parent1}")
+        ax.fill_between(x, hom1, hom1 + hom2, color="#d62728", alpha=.7, step="mid", label=f"HOM {parent2}")
+        ax.fill_between(x, hom1 + hom2, hom1 + hom2 + het, color="#7f7f7f", alpha=.7, step="mid",
+                        label="HET opposite")
+        ax.set_ylim(0, 1)
+        ax.set_yticks([0, 1])
         ax.set_ylabel(chrom.replace("_RagTag", ""), fontsize=6, rotation=0, ha="right", va="center")
         ax.tick_params(labelsize=6)
     axes[0, 0].legend(fontsize=7, ncol=3, loc="upper right")
     axes[-1, 0].set_xlabel("position (Mb)")
     fig.tight_layout()
-    fig.savefig(f"{od}/ancestry_painting.png", dpi=130)
+    fig.savefig(f"{args.outdir}/ancestry_painting.png", dpi=130)
+
+
+if __name__ == "__main__":
+    jobs = [(chrom, start, start + CHUNK) for chrom in diagnostic
+            for start in range(0, max(diagnostic[chrom]) + 1, CHUNK)]
+    with Pool(args.threads) as pool:
+        all_sites = sorted(site for chunk in pool.map(process_chunk, jobs, chunksize=1) for site in chunk)
+    print(f"{len(all_sites)} diagnostic sites with a haplotype-resolved call", file=sys.stderr)
+
+    write_sites(all_sites)
+    write_summary(all_sites, write_blocks(all_sites))
+    plot_windows(write_windows(all_sites))

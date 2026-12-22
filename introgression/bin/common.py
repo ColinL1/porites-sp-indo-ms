@@ -1,184 +1,183 @@
-"""Shared helpers for the introgression scripts: the references table, paftools callable
-regions and SNV projections (all in target-assembly coordinates)."""
+"""Functions shared by the introgression scripts. Positions are in target-assembly coordinates."""
 import collections
 import csv
+import gzip
+import itertools
 import re
+from fractions import Fraction
 
+import numpy as np
 import pysam
 
 ROLES = ("parent1", "parent2", "outgroup", "extra")
-NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")   # safe in VCF, Newick, Dsuite and HyDe files
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 
 def read_references(path):
-    """rows of references.tsv (name, fasta, preset, role, species, mito), in file order"""
-    with open(path) as fh:
-        rows = [r for r in csv.DictReader(fh, delimiter="\t") if r["name"] and not r["name"].startswith("#")]
-    for r in rows:
-        if r["role"] not in ROLES:
-            raise SystemExit(f"{path}: role '{r['role']}' of {r['name']} not in {ROLES}")
-        if not NAME_RE.match(r["name"]):
-            raise SystemExit(f"{path}: name '{r['name']}' must match {NAME_RE.pattern}")
-        r["mito"] = (r.get("mito") or "").strip()
+    """Rows of references.tsv, in file order."""
+    with open(path) as handle:
+        rows = [row for row in csv.DictReader(handle, delimiter="\t")
+                if row["name"] and not row["name"].startswith("#")]
+    for row in rows:
+        if row["role"] not in ROLES:
+            raise SystemExit(f"{path}: role '{row['role']}' of {row['name']} not in {ROLES}")
+        if not NAME_PATTERN.match(row["name"]):
+            raise SystemExit(f"{path}: name '{row['name']}' must match {NAME_PATTERN.pattern}")
+        row["mito"] = (row.get("mito") or "").strip()
     for role in ("parent1", "parent2"):
-        if sum(r["role"] == role for r in rows) != 1:
+        if len(by_role(rows, role)) != 1:
             raise SystemExit(f"{path}: need exactly one {role}")
-    if not any(r["role"] == "outgroup" for r in rows):
+    if not by_role(rows, "outgroup"):
         raise SystemExit(f"{path}: need at least one outgroup")
     return rows
 
 
 def by_role(rows, role):
-    return [r["name"] for r in rows if r["role"] == role]
+    """Names of the references with this role."""
+    return [row["name"] for row in rows if row["role"] == role]
+
+
+def parents(rows):
+    """Names of parent1 and parent2."""
+    return by_role(rows, "parent1")[0], by_role(rows, "parent2")[0]
 
 
 def load_callable(bed):
-    """chrom -> sorted, merged list of [start, end) intervals"""
-    d = collections.defaultdict(list)
-    with open(bed) as fh:
-        for line in fh:
-            c, s, e = line.split()[:3]
-            d[c].append((int(s), int(e)))
-    for c in d:
-        d[c].sort()
-        m = []
-        for s, e in d[c]:
-            if m and s <= m[-1][1]:
-                m[-1] = (m[-1][0], max(m[-1][1], e))
+    """Callable regions as {chrom: sorted, merged [(start, end), ...]}, 0-based half-open."""
+    regions = collections.defaultdict(list)
+    with open(bed) as handle:
+        for line in handle:
+            chrom, start, end = line.split()[:3]
+            regions[chrom].append((int(start), int(end)))
+    for chrom, intervals in regions.items():
+        merged = []
+        for start, end in sorted(intervals):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
             else:
-                m.append((s, e))
-        d[c] = m
-    return d
+                merged.append((start, end))
+        regions[chrom] = merged
+    return regions
 
 
-def contains(iv, p):
-    """p 0-based; iv sorted list of [s, e)"""
-    lo, hi = 0, len(iv)
-    while lo < hi:
-        m = (lo + hi) // 2
-        s, e = iv[m]
-        if p < s:
-            hi = m
-        elif p >= e:
-            lo = m + 1
+def contains(intervals, pos):
+    """True if the 0-based position is inside one of the sorted intervals (binary search)."""
+    low, high = 0, len(intervals)
+    while low < high:
+        middle = (low + high) // 2
+        start, end = intervals[middle]
+        if pos < start:
+            high = middle
+        elif pos >= end:
+            low = middle + 1
         else:
             return True
     return False
 
 
 def load_snv(vcf):
-    """chrom -> pos (1-based) -> alt base, biallelic SNVs only"""
-    d = collections.defaultdict(dict)
-    for r in pysam.VariantFile(vcf):
-        if r.alts is None or len(r.alts) != 1:
+    """Biallelic SNVs as {chrom: {1-based position: alternative base}}."""
+    snvs = collections.defaultdict(dict)
+    for record in pysam.VariantFile(vcf):
+        if record.alts is None or len(record.alts) != 1:
             continue
-        if len(r.ref) != 1 or len(r.alts[0]) != 1:
-            continue
-        if r.ref.upper() not in "ACGT" or r.alts[0].upper() not in "ACGT":
-            continue
-        d[r.chrom][r.pos] = r.alts[0].upper()
-    return d
+        ref, alt = record.ref.upper(), record.alts[0].upper()
+        if len(ref) == len(alt) == 1 and ref in "ACGT" and alt in "ACGT":
+            snvs[record.chrom][record.pos] = alt
+    return snvs
 
 
-def read_bed_names(bed):
-    with open(bed) as fh:
-        return [line.split()[0] for line in fh if line.strip()]
+def topology_class(newick, parent1, parent2, target):
+    """Topology '((A,B),C,D);' as 0 = target with parent1, 1 = target with parent2, 2 = parent1 with parent2."""
+    newick = newick.replace(" ", "")
+    match = re.search(r"\(([^(),;]+),([^(),;]+)\)", newick)
+    if not match:
+        raise SystemExit(f"cannot parse topology {newick}")
+    pair = set(match.groups())
+    names = set(re.findall(r"[^(),;]+", newick))
+    side = pair if target in pair else names - pair
+    partner = (side - {target}).pop()
+    return {parent1: 0, parent2: 1}.get(partner, 2)
 
 
-def twisst_weights(path, p1, p2, target):
-    """Read a twisst weights file (topologies in its '#topoN <newick>' header lines) and return
-    an array (windows x 3) of normalised weights in the order T1 (target with parent1),
-    T2 (target with parent2), T3 (parent1 with parent2: the species tree). Windows whose
-    weights sum to 0 are NaN."""
-    import gzip
-    import numpy as np
+def twisst_weights(path, parent1, parent2, target):
+    """Topology weights as an array (windows x 3), each row scaled to sum 1.
+
+    Columns: T1 = target with parent1, T2 = target with parent2, T3 = parent1 with parent2.
+    Windows whose weights sum to 0 are NaN.
+    """
     opener = gzip.open if path.endswith(".gz") else open
-    topos, rows = [], []
-    with opener(path, "rt") as fh:
-        for line in fh:
+    topologies, rows = [], []
+    with opener(path, "rt") as handle:
+        for line in handle:
             if line.startswith("#"):
-                topos.append(line.split(None, 1)[1].strip())
+                topologies.append(line.split(None, 1)[1].strip())
             elif line.strip() and not line.startswith("topo"):
                 rows.append([float(x) for x in line.split()])
-    col = [topo_class(t, p1, p2, target) for t in topos]
-    if sorted(col) != [0, 1, 2]:
-        raise SystemExit(f"{path}: topologies {topos} do not map one-to-one onto T1/T2/T3")
-    W = np.array(rows, float)
-    out = np.full_like(W, np.nan)
-    s = W.sum(1)
-    ok = s > 0
-    for i, k in enumerate(col):
-        out[ok, k] = W[ok, i] / s[ok]
-    return out
+    columns = [topology_class(topology, parent1, parent2, target) for topology in topologies]
+    if sorted(columns) != [0, 1, 2]:
+        raise SystemExit(f"{path}: topologies {topologies} do not map one-to-one onto T1/T2/T3")
+    raw = np.array(rows, float)
+    weights = np.full_like(raw, np.nan)
+    total = raw.sum(1)
+    valid = total > 0
+    for i, column in enumerate(columns):
+        weights[valid, column] = raw[valid, i] / total[valid]
+    return weights
 
 
-def topo_class(newick, p1, p2, target):
-    """0 = (target, parent1), 1 = (target, parent2), 2 = (parent1, parent2) for an unrooted
-    four-group topology such as '((A,B),C,D);'"""
-    m = re.search(r"\(([^(),;]+),([^(),;]+)\)", newick.replace(" ", ""))
-    if not m:
-        raise SystemExit(f"cannot parse topology {newick}")
-    pair = {m.group(1), m.group(2)}
-    names = set(re.findall(r"[^(),;]+", newick.replace(" ", "")))
-    if target in pair:
-        partner = (pair - {target}).pop()
-    else:
-        partner = (names - pair - {target}).pop()
-    return 0 if partner == p1 else 1 if partner == p2 else 2
+def p_distances(seqs, taxa):
+    """Exact p-distances {frozenset({a, b}): Fraction}; sites with a base other than ACGT are skipped."""
+    distances = {}
+    for a, b in itertools.combinations(taxa, 2):
+        pairs = [(x, y) for x, y in zip(seqs[a], seqs[b]) if x in "ACGT" and y in "ACGT"]
+        differences = sum(x != y for x, y in pairs)
+        distances[frozenset((a, b))] = Fraction(differences, len(pairs)) if pairs else Fraction(0)
+    return distances
 
 
-def nj_all(taxa, dist):
-    """Neighbour-joining that follows every tie. `dist` maps frozenset({a, b}) -> distance
-    (use fractions.Fraction so that ties are exact). Returns one Newick string (no branch
-    lengths) per distinct unrooted topology reachable by some tie resolution, in a fixed order."""
-    from itertools import combinations
+def nj_all(taxa, distances):
+    """Neighbour joining that follows every tie: one Newick string per distinct unrooted topology.
 
-    def canon(splits):
-        return tuple(sorted(tuple(sorted(s)) for s in splits))
-
+    A node is a taxon name, or the frozenset of the taxa below it.
+    """
+    all_taxa = frozenset(taxa)
     found = {}
 
     def leaves(node):
         return node if isinstance(node, frozenset) else frozenset([node])
 
-    def newick(node, tree):
-        if node in tree:
-            return "(" + ",".join(sorted(newick(c, tree) for c in tree[node])) + ")"
+    def newick(node, children):
+        if node in children:
+            return "(" + ",".join(sorted(newick(child, children) for child in children[node])) + ")"
         return node
 
-    def rec(nodes, d, tree, splits):
+    def topology_key(splits):
+        """Splits written from the side without the first taxon, so that equal topologies have equal keys."""
+        sides = {split if taxa[0] not in split else all_taxa - split for split in splits}
+        return tuple(sorted(tuple(sorted(side)) for side in sides))
+
+    def join(nodes, dist, children, splits):
         n = len(nodes)
         if n <= 3:
-            all_leaves = frozenset(taxa)
-            key = canon({s if taxa[0] not in s else all_leaves - s for s in splits})
+            key = topology_key(splits)
             if key not in found:
-                found[key] = "(" + ",".join(sorted(newick(x, tree) for x in nodes)) + ");"
+                found[key] = "(" + ",".join(sorted(newick(node, children) for node in nodes)) + ");"
             return
-        r = {i: sum(d[frozenset((i, k))] for k in nodes if k != i) for i in nodes}
-        q = {(i, j): (n - 2) * d[frozenset((i, j))] - r[i] - r[j] for i, j in combinations(nodes, 2)}
-        qmin = min(q.values())
-        for (i, j), v in sorted(q.items(), key=lambda kv: (str(kv[0][0]), str(kv[0][1]))):
-            if v != qmin:
-                continue
-            u = leaves(i) | leaves(j)
+        row_sum = {i: sum(dist[frozenset((i, k))] for k in nodes if k != i) for i in nodes}
+        q = {(i, j): (n - 2) * dist[frozenset((i, j))] - row_sum[i] - row_sum[j]
+             for i, j in itertools.combinations(nodes, 2)}
+        q_min = min(q.values())
+        tied = [pair for pair, value in q.items() if value == q_min]
+        for i, j in sorted(tied, key=lambda pair: (str(pair[0]), str(pair[1]))):
+            joined = leaves(i) | leaves(j)
             rest = [k for k in nodes if k not in (i, j)]
-            d2 = dict(d)
+            new_dist = dict(dist)
             for k in rest:
-                d2[frozenset((u, k))] = (d[frozenset((i, k))] + d[frozenset((j, k))] - d[frozenset((i, j))]) / 2
-            t2 = dict(tree); t2[u] = (i, j)
-            s2 = splits | ({u} if 1 < len(u) < len(taxa) - 1 else set())
-            rec(rest + [u], d2, t2, s2)
+                new_dist[frozenset((joined, k))] = (
+                    dist[frozenset((i, k))] + dist[frozenset((j, k))] - dist[frozenset((i, j))]) / 2
+            is_split = 1 < len(joined) < len(taxa) - 1
+            join(rest + [joined], new_dist, {**children, joined: (i, j)}, splits | ({joined} if is_split else set()))
 
-    rec(list(taxa), dist, {}, frozenset())
-    return [found[k] for k in sorted(found)]
-
-
-def p_distances(seqs, taxa):
-    """exact p-distances (Fraction) between aligned sequences, sites with a non-ACGT base skipped"""
-    from fractions import Fraction
-    from itertools import combinations
-    d = {}
-    for x, y in combinations(taxa, 2):
-        pairs = [(u, v) for u, v in zip(seqs[x], seqs[y]) if u in "ACGT" and v in "ACGT"]
-        d[frozenset((x, y))] = Fraction(sum(u != v for u, v in pairs), len(pairs)) if pairs else Fraction(0)
-    return d
+    join(list(taxa), distances, {}, frozenset())
+    return [found[key] for key in sorted(found)]

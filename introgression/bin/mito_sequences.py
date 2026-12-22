@@ -1,136 +1,155 @@
 #!/usr/bin/env python3
-"""
-One mitogenome sequence per sample, named by sample, for the mitochondrial tree.
+"""One mitogenome per sample, oriented like the bait, for the mitogenome tree.
 
-Target: --target_mito (given, e.g. the pipeline's MitoHiFi mitogenome, or the Flye assembly
-from mito-mapped reads, of which the contig with the best bait hit is taken).
-References: the `mito` column of references.tsv when filled, else extracted from the
-assembly: the contig with the best minimap2 -x asm20 hit of the bait; if that contig is
-0.8-1.2x the bait length and >= 50% of the bait aligns to it, it is taken whole, otherwise the span of the hits on the same copy as
-the best hit (same alignment diagonal) +- 300 bp (contigs can hold tandem copies or sit inside
-nuclear scaffolds). A reference whose copy covers < 80% of the bait is skipped (no complete
-mitogenome in the assembly).
-Complete sequences (given, assembled or whole contigs) are oriented to the bait and rotated to
-the bait's start; cut segments are oriented only. Outputs: mito_seqs.fasta, mito_sources.tsv
+Target, and references with a file in the `mito` column: that sequence, rotated to the start of the bait.
+Other references: extracted from the assembly, from the contig with the longest alignment to the bait:
+  contig of 0.8 to 1.2 x the bait length    whole contig, rotated, if >= 50% of the bait aligns
+  other contigs                             span of the hits on one copy +- 300 bp, if >= 80% of the bait aligns
+References below these limits are left out.
+
+Outputs: mito_seqs.fasta, mito_sources.tsv
 """
-import argparse, os, subprocess, sys
+import argparse
+import os
+import subprocess
+import sys
+from collections import namedtuple
 from multiprocessing import Pool
+
 from common import read_references
 
-ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--references", required=True)
-ap.add_argument("--target_name", required=True)
-ap.add_argument("--target_mito", required=True)
-ap.add_argument("--target_source", default="given")
-ap.add_argument("--bait", required=True)
-ap.add_argument("--outdir", required=True)
-ap.add_argument("--threads", type=int, default=8)
-a = ap.parse_args()
 MARGIN = 300
-MIN_BAIT_COV = 0.8
-MIN_COV_WHOLE = 0.5  # a mitogenome-sized contig of a divergent species aligns only in part
-DIAG_SLACK = 2000   # bp of indels allowed between hits on one copy
-COMP = str.maketrans("ACGTRYKMSWNacgtrykmswn", "TGCAYRMKSWNtgcayrmkswn")
+MIN_COVERAGE_WHOLE = 0.5
+MIN_COVERAGE_SEGMENT = 0.8
+MAX_OFFSET_DIFFERENCE = 2000   # bp of indels between hits on the same copy
+COMPLEMENT = str.maketrans("ACGTRYKMSWNacgtrykmswn", "TGCAYRMKSWNtgcayrmkswn")
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--references", required=True)
+parser.add_argument("--target_name", required=True)
+parser.add_argument("--target_mito", required=True)
+parser.add_argument("--target_source", default="given")
+parser.add_argument("--bait", required=True)
+parser.add_argument("--outdir", required=True)
+parser.add_argument("--threads", type=int, default=8)
+args = parser.parse_args()
 
 
-def rc(s):
-    return s.translate(COMP)[::-1]
+class Hit(namedtuple("Hit", "bait_length bait_start bait_end strand contig contig_length start end block_length")):
+    """Alignment of the bait to a contig."""
+
+    @property
+    def offset(self):
+        """Contig position of bait position 0; equal for hits on the same copy."""
+        return self.start - self.bait_start if self.strand == "+" else self.end + self.bait_start
 
 
-def read_fasta(path, want=None):
-    """{name: seq}; only `want` if given (streams large assemblies without an index)"""
-    seqs, name, buf = {}, None, []
-    with open(path) as fh:
-        for line in fh:
+def bait_hits(fasta):
+    """Hits of the bait on a FASTA file, longest alignment first."""
+    run = subprocess.run(["minimap2", "-x", "asm20", "-t", "1", fasta, args.bait],
+                         capture_output=True, text=True, check=True)
+    hits = []
+    for line in run.stdout.splitlines():
+        f = line.split("\t")   # PAF
+        hits.append(Hit(int(f[1]), int(f[2]), int(f[3]), f[4], f[5], int(f[6]), int(f[7]), int(f[8]), int(f[10])))
+    return sorted(hits, key=lambda hit: -hit.block_length)
+
+
+def read_fasta(path, only=None):
+    """{name: sequence}, or only the sequence named `only`."""
+    parts, name = {}, None
+    with open(path) as handle:
+        for line in handle:
             if line.startswith(">"):
-                if name is not None and (want is None or name == want):
-                    seqs[name] = "".join(buf)
-                    if want:
-                        return seqs
-                name, buf = line[1:].split()[0], []
-            elif want is None or name == want:
-                buf.append(line.strip())
-    if name is not None and (want is None or name == want):
-        seqs[name] = "".join(buf)
-    return seqs
+                if only is not None and name == only:
+                    break
+                name = line[1:].split()[0]
+                if only is None or name == only:
+                    parts[name] = []
+            elif name in parts:
+                parts[name].append(line.strip())
+    return {name: "".join(lines) for name, lines in parts.items()}
 
 
-def hits(target_fa, threads=1):
-    """PAF hits of the bait (query) on target_fa, best (longest block) first"""
-    r = subprocess.run(["minimap2", "-x", "asm20", "-t", str(threads), target_fa, a.bait],
-                       capture_output=True, text=True, check=True)
-    h = [l.split("\t") for l in r.stdout.splitlines()]
-    return sorted(h, key=lambda f: -int(f[10]))
+def reverse_complement(seq):
+    return seq.translate(COMPLEMENT)[::-1]
 
 
-def orient_rotate(seq, h):
-    """rotate a complete mitogenome so it starts where the bait starts, on the bait's strand"""
-    f = min((x for x in h if x[5] == h[0][5]), key=lambda x: int(x[2]))   # hit nearest bait start
-    L, qs, ts, te = len(seq), int(f[2]), int(f[7]), int(f[8])
-    if f[4] == "+":
-        k = (ts - qs) % L
-        return seq[k:] + seq[:k]
-    p = (te - 1 + qs) % L
-    r, k = rc(seq), L - 1 - p
-    return r[k:] + r[:k]
+def rotate_to_bait(seq, contig_hits):
+    """Circular sequence on the strand of the bait, starting where the bait starts."""
+    first = min(contig_hits, key=lambda hit: hit.bait_start)
+    length = len(seq)
+    if first.strand == "+":
+        start = (first.start - first.bait_start) % length
+    else:
+        seq = reverse_complement(seq)
+        start = length - 1 - (first.end - 1 + first.bait_start) % length
+    return seq[start:] + seq[:start]
 
 
-def diag(x):
-    """target offset of bait position 0 for a hit; equal for hits on the same copy"""
-    return int(x[7]) - int(x[2]) if x[4] == "+" else int(x[8]) + int(x[2])
-
-
-def from_assembly(name, fna):
-    h = hits(fna)
-    if not h:
-        return name, None, "no bait hit"
-    best = h[0]
-    ctg, clen, bait_len = best[5], int(best[6]), int(best[1])
-    copy = [x for x in h if x[5] == ctg and x[4] == best[4] and abs(diag(x) - diag(best)) <= DIAG_SLACK]
-    covered = set()
-    for x in copy:
-        covered.update(range(int(x[2]), int(x[3])))
-    cov = len(covered) / bait_len
-    whole = 0.8 * bait_len <= clen <= 1.2 * bait_len   # mitogenome-sized contig
-    if cov < (MIN_COV_WHOLE if whole else MIN_BAIT_COV):
-        return name, None, f"skipped: hits on {ctg} ({clen} bp) cover {cov:.0%} of the bait (partial copy or NUMT)"
-    seq = read_fasta(fna, ctg)[ctg]
-    if whole:
-        return name, orient_rotate(seq, [x for x in h if x[5] == ctg]), f"extracted {ctg} (whole contig, {cov:.0%} of bait)"
-    s = max(0, min(int(x[7]) for x in copy) - MARGIN)
-    e = min(clen, max(int(x[8]) for x in copy) + MARGIN)
-    seq = seq[s:e]
-    if best[4] == "-":
-        seq = rc(seq)
-    return name, seq, f"extracted {ctg}:{s+1}-{e} ({cov:.0%} of bait)"
-
-
-def complete(name, path, source):
+def given_mitogenome(name, path, source):
+    """(name, sequence, source) of a mitogenome file; of several contigs, the one with the longest hit."""
     seqs = read_fasta(path)
-    tmp = f"{a.outdir}/.{name}.fa"
-    with open(tmp, "w") as o:
-        o.write("".join(f">{k}\n{v}\n" for k, v in seqs.items()))
-    h = hits(tmp)
-    os.remove(tmp)
-    if not h:
+    clean = f"{args.outdir}/.{name}.fa"
+    with open(clean, "w") as out:
+        out.write("".join(f">{contig}\n{seq}\n" for contig, seq in seqs.items()))
+    hits = bait_hits(clean)
+    os.remove(clean)
+    if not hits:
         return name, None, f"{source}: no bait hit"
-    seq = seqs[h[0][5]]
-    return name, orient_rotate(seq, [x for x in h if x[5] == h[0][5]]), f"{source} {os.path.basename(path)}:{h[0][5]}"
+    contig = hits[0].contig
+    seq = rotate_to_bait(seqs[contig], [hit for hit in hits if hit.contig == contig])
+    return name, seq, f"{source} {os.path.basename(path)}:{contig}"
 
 
-refs = read_references(a.references)
-jobs = [(complete, (a.target_name, a.target_mito, a.target_source))]
-for r in refs:
-    jobs.append((complete, (r["name"], r["mito"], "given")) if r["mito"] else (from_assembly, (r["name"], r["fasta"])))
-with Pool(min(a.threads, len(jobs))) as pool:
-    res = [pool.apply_async(f, args) for f, args in jobs]
-    res = [x.get() for x in res]
-with open(f"{a.outdir}/mito_seqs.fasta", "w") as o, open(f"{a.outdir}/mito_sources.tsv", "w") as t:
-    t.write("sample\tsource\tlength\n")
-    for name, seq, src in res:
-        t.write(f"{name}\t{src}\t{len(seq) if seq else 0}\n")
+def extracted_mitogenome(name, assembly):
+    """(name, sequence, source) of the mitogenome in an assembly; sequence None if there is none."""
+    hits = bait_hits(assembly)
+    if not hits:
+        return name, None, "no bait hit"
+    best = hits[0]
+    contig, length = best.contig, best.contig_length
+    contig_hits = [hit for hit in hits if hit.contig == contig]
+    copy = [hit for hit in contig_hits
+            if hit.strand == best.strand and abs(hit.offset - best.offset) <= MAX_OFFSET_DIFFERENCE]
+    covered = set()
+    for hit in copy:
+        covered.update(range(hit.bait_start, hit.bait_end))
+    coverage = len(covered) / best.bait_length
+
+    is_whole = 0.8 * best.bait_length <= length <= 1.2 * best.bait_length
+    if coverage < (MIN_COVERAGE_WHOLE if is_whole else MIN_COVERAGE_SEGMENT):
+        return name, None, (f"skipped: hits on {contig} ({length} bp) cover {coverage:.0%} of the bait "
+                            "(partial copy or NUMT)")
+    seq = read_fasta(assembly, contig)[contig]
+    if is_whole:
+        return name, rotate_to_bait(seq, contig_hits), f"extracted {contig} (whole contig, {coverage:.0%} of bait)"
+    start = max(0, min(hit.start for hit in copy) - MARGIN)
+    end = min(length, max(hit.end for hit in copy) + MARGIN)
+    seq = seq[start:end]
+    if best.strand == "-":
+        seq = reverse_complement(seq)
+    return name, seq, f"extracted {contig}:{start + 1}-{end} ({coverage:.0%} of bait)"
+
+
+jobs = [(given_mitogenome, (args.target_name, args.target_mito, args.target_source))]
+for row in read_references(args.references):
+    if row["mito"]:
+        jobs.append((given_mitogenome, (row["name"], row["mito"], "given")))
+    else:
+        jobs.append((extracted_mitogenome, (row["name"], row["fasta"])))
+with Pool(min(args.threads, len(jobs))) as pool:
+    results = [pool.apply_async(function, arguments) for function, arguments in jobs]
+    results = [result.get() for result in results]
+
+sources = f"{args.outdir}/mito_sources.tsv"
+with open(f"{args.outdir}/mito_seqs.fasta", "w") as fasta, open(sources, "w") as table:
+    table.write("sample\tsource\tlength\n")
+    for name, seq, source in results:
+        table.write(f"{name}\t{source}\t{len(seq or '')}\n")
         if seq:
-            o.write(f">{name}\n{seq}\n")
+            fasta.write(f">{name}\n{seq}\n")
         else:
-            print(f"WARN {name}: {src}", file=sys.stderr)
-print(open(f"{a.outdir}/mito_sources.tsv").read())
+            print(f"WARN {name}: {source}", file=sys.stderr)
+with open(sources) as handle:
+    print(handle.read())

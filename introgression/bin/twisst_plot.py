@@ -1,70 +1,105 @@
 #!/usr/bin/env python3
+"""Twisst summary per outgroup: mean weights (table and bar chart) and weights along the largest scaffolds.
+
+T1 = target with parent1, T2 = target with parent2, T3 = parent1 with parent2.
+
+Outputs: twisst_summary.tsv, twisst_painting.png, twisst_genomewide_bar.png
 """
-Twisst summary per outgroup: mean topology weights (twisst_summary.tsv), weights along the
-largest scaffolds (twisst_painting.png) and a genome-wide bar chart (twisst_genomewide_bar.png).
-T1 = (target, parent1), T2 = (target, parent2), T3 = (parent1, parent2), the species tree.
-"""
-import argparse, collections
-import numpy as np
-import matplotlib; matplotlib.use("Agg")
+import argparse
+import collections
+
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from common import read_references, by_role, twisst_weights
+import numpy as np
+from common import by_role, parents, read_references, twisst_weights
 
-ap = argparse.ArgumentParser(description=__doc__)
-ap.add_argument("--dir", required=True, help="06_twisst: <outgroup>_weights.csv.gz, <outgroup>_windows.tsv")
-ap.add_argument("--references", required=True)
-ap.add_argument("--target_name", required=True)
-ap.add_argument("--fai", required=True)
-a = ap.parse_args()
+MIN_PLOT_LENGTH = 3_000_000
+MAX_PLOT_SCAFFOLDS = 30
+SCAFFOLD_GAP = 2   # Mb
+COLOURS = {"T1": "#1f77b4", "T2": "#d62728", "T3": "#2ca02c"}
 
-refs = read_references(a.references)
-P1, P2, T = by_role(refs, "parent1")[0], by_role(refs, "parent2")[0], a.target_name
-OGS = by_role(refs, "outgroup")
-fai = dict((l.split()[0], int(l.split()[1])) for l in open(a.fai))
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--dir", required=True, help="folder with <outgroup>_weights.csv.gz and <outgroup>_windows.tsv")
+parser.add_argument("--references", required=True)
+parser.add_argument("--target_name", required=True)
+parser.add_argument("--fai", required=True)
+args = parser.parse_args()
 
-data = {}
-for og in OGS:
-    W = twisst_weights(f"{a.dir}/{og}_weights.csv.gz", P1, P2, T)
-    wins = [l.split("\t")[:2] for l in open(f"{a.dir}/{og}_windows.tsv").readlines()[1:]]
-    data[og] = [(c, int(s), *w) for (c, s), w in zip(wins, W) if np.isfinite(w).all()]
+target = args.target_name
+references = read_references(args.references)
+parent1, parent2 = parents(references)
+outgroups = by_role(references, "outgroup")
+with open(args.fai) as handle:
+    lengths = {line.split()[0]: int(line.split()[1]) for line in handle}
 
-with open(f"{a.dir}/twisst_summary.tsv", "w") as o:
-    o.write(f"outgroup\tn_windows\tT1_{T}_{P1}\tT2_{T}_{P2}\tT3_{P1}_{P2}\tplurality\n")
-    for og in OGS:
-        m = np.array([r[2:] for r in data[og]]).mean(0)
-        o.write(f"{og}\t{len(data[og])}\t{m[0]:.4f}\t{m[1]:.4f}\t{m[2]:.4f}\t{('T1', 'T2', 'T3')[int(m.argmax())]}\n")
-print(open(f"{a.dir}/twisst_summary.tsv").read())
 
-present = {r[0] for og in OGS for r in data[og]}
-big = [c for c in sorted(fai, key=lambda c: -fai[c]) if fai[c] >= 3_000_000 and c in present][:30]
-fig, axes = plt.subplots(len(OGS), 1, figsize=(14, 3.2 * len(OGS)), squeeze=False)
-for ax, og in zip(axes[:, 0], OGS):
-    by_chrom = collections.defaultdict(list)
-    for c, s, t1, t2, t3 in data[og]:
-        by_chrom[c].append((s, t1, t2))
-    offset, xt, xl = 0, [], []
-    for c in big:
-        d = np.array(sorted(by_chrom.get(c, [])), float)
-        if len(d):
-            ax.plot(d[:, 0] / 1e6 + offset, d[:, 1], ".", ms=1.5, color="#1f77b4", alpha=.5, label=f"T1 ({T},{P1})" if offset == 0 else None)
-            ax.plot(d[:, 0] / 1e6 + offset, d[:, 2], ".", ms=1.5, color="#d62728", alpha=.5, label=f"T2 ({T},{P2})" if offset == 0 else None)
-        xt.append(offset + fai[c] / 2e6); xl.append(c.replace("_RagTag", ""))
-        offset += fai[c] / 1e6 + 2
+def read_windows(outgroup):
+    """[(chrom, start, T1, T2, T3), ...]; windows without weights are left out."""
+    weights = twisst_weights(f"{args.dir}/{outgroup}_weights.csv.gz", parent1, parent2, target)
+    with open(f"{args.dir}/{outgroup}_windows.tsv") as handle:
+        next(handle)
+        windows = [line.split("\t")[:2] for line in handle]
+    return [(chrom, int(start), *row) for (chrom, start), row in zip(windows, weights) if np.isfinite(row).all()]
+
+
+data = {outgroup: read_windows(outgroup) for outgroup in outgroups}
+means = {outgroup: np.array([window[2:] for window in data[outgroup]]).mean(0) for outgroup in outgroups}
+
+# ---- table
+
+summary = f"{args.dir}/twisst_summary.tsv"
+with open(summary, "w") as out:
+    out.write(f"outgroup\tn_windows\tT1_{target}_{parent1}\tT2_{target}_{parent2}\tT3_{parent1}_{parent2}\tplurality\n")
+    for outgroup in outgroups:
+        t1, t2, t3 = means[outgroup]
+        plurality = ("T1", "T2", "T3")[int(means[outgroup].argmax())]
+        out.write(f"{outgroup}\t{len(data[outgroup])}\t{t1:.4f}\t{t2:.4f}\t{t3:.4f}\t{plurality}\n")
+with open(summary) as handle:
+    print(handle.read())
+
+# ---- T1 and T2 along the largest scaffolds
+
+with_windows = {window[0] for windows in data.values() for window in windows}
+scaffolds = [chrom for chrom in sorted(lengths, key=lambda chrom: -lengths[chrom])
+             if lengths[chrom] >= MIN_PLOT_LENGTH and chrom in with_windows][:MAX_PLOT_SCAFFOLDS]
+
+fig, axes = plt.subplots(len(outgroups), 1, figsize=(14, 3.2 * len(outgroups)), squeeze=False)
+for ax, outgroup in zip(axes[:, 0], outgroups):
+    by_scaffold = collections.defaultdict(list)
+    for chrom, start, t1, t2, _ in data[outgroup]:
+        by_scaffold[chrom].append((start, t1, t2))
+    offset, ticks = 0, []
+    for chrom in scaffolds:
+        points = np.array(sorted(by_scaffold.get(chrom, [])), float)
+        if len(points):
+            x = points[:, 0] / 1e6 + offset
+            for column, topology, partner in ((1, "T1", parent1), (2, "T2", parent2)):
+                ax.plot(x, points[:, column], ".", ms=1.5, color=COLOURS[topology], alpha=.5,
+                        label=f"{topology} ({target},{partner})" if offset == 0 else None)
+        ticks.append(offset + lengths[chrom] / 2e6)
+        offset += lengths[chrom] / 1e6 + SCAFFOLD_GAP
     ax.axhline(1 / 3, color="grey", lw=.6, ls=":")
     ax.set_ylim(-.02, 1.02)
-    ax.set_ylabel(f"outgroup {og}\ntopology weight", fontsize=8)
-    ax.set_xticks(xt); ax.set_xticklabels(xl, fontsize=5, rotation=90)
+    ax.set_ylabel(f"outgroup {outgroup}\ntopology weight", fontsize=8)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([chrom.replace("_RagTag", "") for chrom in scaffolds], fontsize=5, rotation=90)
     ax.legend(fontsize=7, loc="upper right", markerscale=4)
 axes[-1, 0].set_xlabel("concatenated scaffold position (Mb)")
-fig.tight_layout(); fig.savefig(f"{a.dir}/twisst_painting.png", dpi=130)
+fig.tight_layout()
+fig.savefig(f"{args.dir}/twisst_painting.png", dpi=130)
+
+# ---- mean weights
 
 fig, ax = plt.subplots(figsize=(6, 4))
-x, w = np.arange(len(OGS)), .25
-means = [np.array([r[2:] for r in data[og]]).mean(0) for og in OGS]
-ax.bar(x - w, [m[2] for m in means], w, label=f"T3 ({P1},{P2})", color="#2ca02c")
-ax.bar(x, [m[0] for m in means], w, label=f"T1 ({T},{P1})", color="#1f77b4")
-ax.bar(x + w, [m[1] for m in means], w, label=f"T2 ({T},{P2})", color="#d62728")
-ax.set_xticks(x); ax.set_xticklabels(OGS, fontsize=8)
+x, width = np.arange(len(outgroups)), .25
+bars = [(2, f"T3 ({parent1},{parent2})"), (0, f"T1 ({target},{parent1})"), (1, f"T2 ({target},{parent2})")]
+for shift, (column, label) in zip((-width, 0, width), bars):
+    ax.bar(x + shift, [means[outgroup][column] for outgroup in outgroups], width, label=label, color=COLOURS[label[:2]])
+ax.set_xticks(x)
+ax.set_xticklabels(outgroups, fontsize=8)
 ax.axhline(1 / 3, color="grey", lw=.6, ls=":")
-ax.set_ylabel("mean topology weight"); ax.legend(fontsize=8)
-fig.tight_layout(); fig.savefig(f"{a.dir}/twisst_genomewide_bar.png", dpi=130)
+ax.set_ylabel("mean topology weight")
+ax.legend(fontsize=8)
+fig.tight_layout()
+fig.savefig(f"{args.dir}/twisst_genomewide_bar.png", dpi=130)

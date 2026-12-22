@@ -1,28 +1,37 @@
 #!/usr/bin/env python3
-"""Average twisst weights over the trees of each window (tied NJ topologies get equal weight).
-Each tree's weights are first normalised to sum 1, so every window counts once.
-usage: twisst_average.py <per-tree weights.csv.gz> <tree_window.txt> <out weights.csv.gz>"""
-import gzip, sys
+"""Topology weights per window: mean over the trees of the window, after scaling each tree's weights to sum 1.
+
+usage: twisst_average.py <per-tree weights.csv.gz> <tree_window.txt> <out weights.csv.gz>
+"""
+import gzip
+import sys
+
 import numpy as np
 
-src, idx, out = sys.argv[1:4]
-head, rows = [], []
-with gzip.open(src, "rt") as fh:
-    for line in fh:
-        if line.startswith("#") or line.startswith("topo"):
-            head.append(line)
+weights_file, tree_window_file, out_file = sys.argv[1:4]
+
+header, rows = [], []
+with gzip.open(weights_file, "rt") as handle:
+    for line in handle:
+        if line.startswith(("#", "topo")):
+            header.append(line)
         elif line.strip():
             rows.append([float(x) for x in line.split()])
-win = np.loadtxt(idx, dtype=int, ndmin=1)
-W = np.array(rows, float)
-if len(W) != len(win):
-    raise SystemExit(f"{src}: {len(W)} weight rows but {len(win)} trees")
-s = W.sum(1, keepdims=True)
-W = np.divide(W, s, out=np.zeros_like(W), where=s > 0)
-n = win.max() + 1
-acc = np.zeros((n, W.shape[1])); cnt = np.zeros(n)
-np.add.at(acc, win, W); np.add.at(cnt, win, (s[:, 0] > 0).astype(float))
-with gzip.open(out, "wt") as o:
-    o.writelines(head)
-    for a, c in zip(acc, cnt):
-        o.write("\t".join(f"{x / c:.6g}" if c else "0" for x in a) + "\n")
+weights = np.array(rows, float)
+window_of_tree = np.loadtxt(tree_window_file, dtype=int, ndmin=1)
+if len(weights) != len(window_of_tree):
+    raise SystemExit(f"{weights_file}: {len(weights)} weight rows but {len(window_of_tree)} trees")
+
+total = weights.sum(1, keepdims=True)
+weights = np.divide(weights, total, out=np.zeros_like(weights), where=total > 0)
+
+n_windows = window_of_tree.max() + 1
+sums = np.zeros((n_windows, weights.shape[1]))
+n_trees = np.zeros(n_windows)
+np.add.at(sums, window_of_tree, weights)
+np.add.at(n_trees, window_of_tree, (total[:, 0] > 0).astype(float))
+
+with gzip.open(out_file, "wt") as out:
+    out.writelines(header)
+    for window_sum, n in zip(sums, n_trees):
+        out.write("\t".join(f"{x / n:.6g}" if n else "0" for x in window_sum) + "\n")
