@@ -1,6 +1,6 @@
 # genomescope_curves.R: run GenomeScope2 exactly as the GenomeMaker GENOMESCOPE process does, and also write
 # the curves of its linear plot (observed, full model, unique sequence, errors, k-mer peaks) as a table, so that
-# kmer_spectrum.R can redraw them. The curves are captured from GenomeScope's own drawing calls (trace on
+# they can be redrawn. The curves are captured from GenomeScope's own drawing calls (trace on
 # lines/points/abline), so they are exactly what GenomeScope plots; nothing of the model is re-implemented.
 # Its statistics lines (the plot title) are written per plot as <plot>.title.txt, from its own title() call.
 # Optional plot_px ("W" or "WxH"): GenomeScope's plots are drawn on a W x H pixel device (300 dpi) instead of
