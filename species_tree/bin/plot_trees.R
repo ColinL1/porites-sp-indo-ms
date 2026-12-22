@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Plots of the earlier plot_astral_res.R, run on one set's trees:
+# Plots of one taxon set's trees:
 #   1. ASTRAL species tree as a cladogram with q1/q2/q3 quartet-support pies
 #   2. tanglegram ASTRAL vs concatenated ML tree, differing clades in red, normalised RF distance
 # usage: plot_trees.R astral.tre concat.treefile outgroup prefix

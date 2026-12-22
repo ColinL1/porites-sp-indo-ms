@@ -5,9 +5,7 @@
 // genomes.tsv lists every genome (the new one and the references): name (tip label), an NCBI accession
 // (downloaded) or a fasta, and its taxon sets (small, large). BUSCO runs on every genome.
 //
-// Steps as in the earlier runs (earlier single_ref and astral_expanded runs, see archive/), except
-// ASTRAL-IV is run unconstrained (the earlier runs passed the concatenated tree with -c, which in
-// ASTRAL-IV is a topology constraint).
+// ASTRAL-IV is run unconstrained (no -c: in ASTRAL-IV a tree given with -c is a topology constraint).
 
 // Processes: modules/ (one file per results step); their scripts: bin/. Tools: one pinned container per process
 // (Apptainer); -profile conda uses the same versions as conda packages.
