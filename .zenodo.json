@@ -1,0 +1,33 @@
+{
+  "title": "porites-sp-indo-ms: Nextflow pipelines and R analysis for the Porites sp. Indonesia genome assembly, annotation, species tree and introgression",
+  "upload_type": "software",
+  "description": "Nextflow pipelines and R scripts for the analyses of the Porites sp. Indonesia genome (isolate ID_GA_Por_15): comparative assessment of assembly and annotation quality against published Porites genomes, phylogenetic placement within Porites from single-copy BUSCO orthologs, tests for hybrid origin from P. lobata and P. harrisoni, and placement among the Porites species of Hellberg et al. 2016 from five nuclear markers.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Colin, Luigi",
+      "orcid": "0000-0002-6966-2817",
+      "affiliation": "University of Konstanz"
+    },
+    {
+      "name": "Forcioli, Didier",
+      "orcid": "0000-0002-5505-0932",
+      "affiliation": "Université Côte d'Azur"
+    },
+    {
+      "name": "Voolstra, Christian R.",
+      "orcid": "0000-0003-4555-3795",
+      "affiliation": "University of Konstanz"
+    }
+  ],
+  "contributors": [
+    {"name": "Manns, Hannah", "type": "ProjectMember"},
+    {"name": "Seifert, Alexandra", "type": "ProjectMember"},
+    {"name": "Himawan, Mahardika Rizqi", "type": "ProjectMember"}
+  ],
+  "keywords": ["Porites", "coral genomics", "genome assembly", "genome annotation", "nextflow", "species tree", "introgression", "hybridization"],
+  "communities": [
+    {"identifier": "reef-genomics-lab"}
+  ]
+}

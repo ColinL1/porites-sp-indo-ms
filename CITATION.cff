@@ -1,0 +1,58 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "porites-sp-indo-ms: Nextflow pipelines and R analysis for the Porites sp. Indonesia genome assembly, annotation, species tree and introgression"
+abstract: >-
+  Nextflow pipelines and R scripts for the analyses of the Porites sp. Indonesia
+  genome (isolate ID_GA_Por_15): comparative assessment of assembly and annotation
+  quality against published Porites genomes, phylogenetic placement within Porites
+  from single-copy BUSCO orthologs, tests for hybrid origin from P. lobata and
+  P. harrisoni, and placement among the Porites species of Hellberg et al. 2016 from
+  five nuclear markers. The R scripts build the figures, statistics and tables of the manuscript.
+authors:
+  - family-names: "Colin"
+    given-names: "Luigi"
+    orcid: "https://orcid.org/0000-0002-6966-2817"
+    affiliation: "University of Konstanz"
+  - family-names: "Forcioli"
+    given-names: "Didier"
+    orcid: "https://orcid.org/0000-0002-5505-0932"
+    affiliation: "Université Côte d'Azur"
+  - family-names: "Voolstra"
+    given-names: "Christian R."
+    orcid: "https://orcid.org/0000-0003-4555-3795"
+    affiliation: "University of Konstanz"
+repository-code: "https://github.com/ColinL1/porites-sp-indo-ms"
+# doi: "10.5281/zenodo.XXXXXXX"   # TODO: concept DOI, after the first Zenodo release
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-17"
+keywords:
+  - Porites
+  - coral genomics
+  - genome assembly
+  - genome annotation
+  - nextflow
+  - species tree
+  - introgression
+  - hybridization
+references:
+  - type: article
+    title: "A high-quality reference genome for a previously unrecognised Porites lineage from the Indonesian Coral Triangle"
+    status: in-preparation   # TODO: year, journal and DOI once published, then move to preferred-citation
+    authors:
+      - family-names: "Colin"
+        given-names: "Luigi"
+        orcid: "https://orcid.org/0000-0002-6966-2817"
+      - family-names: "Forcioli"
+        given-names: "Didier"
+        orcid: "https://orcid.org/0000-0002-5505-0932"
+      - family-names: "Manns"
+        given-names: "Hannah"
+      - family-names: "Seifert"
+        given-names: "Alexandra"
+      - family-names: "Himawan"
+        given-names: "Mahardika Rizqi"
+      - family-names: "Voolstra"
+        given-names: "Christian R."
+        orcid: "https://orcid.org/0000-0003-4555-3795"
