@@ -1,240 +1,281 @@
 #!/usr/bin/env python3
-"""POFAD multi-locus distances between individuals (Joly & Bruneau 2006), as in Hellberg et al. 2016.
+"""POFAD distances between individuals over several loci (Joly & Bruneau 2006), as in Hellberg et al. 2016.
 
-Per locus (one PRANK alignment each):
-  1. alleles: an individual's sequences from references.tsv (id -> individual); one sequence = homozygous
-     (used twice); the target's two are <name>_h1 / <name>_h2. More than two: the first two, with a warning.
-  2. allele distances: p-distance with simple indel coding (Simmons & Ochoterena 2000): each distinct gap
-     (start, end) is one extra character (1 = has exactly that gap, 0 = bases over the whole span, missing if a
-     longer gap covers it partly), so a run of gaps counts as one change. Leading and trailing gaps are missing.
-     Base columns are compared where both sequences have a base; IUPAC codes count as a match when they share
-     a base. distance = (differing bases + differing indel characters) / (compared bases + compared indels).
-  3. individual distances: the allele pairing with the smaller mean distance, min((d11 + d22), (d12 + d21)) / 2.
-Sample labels: GenBank labels of one Hellberg et al. 2016 individual differ between loci. Merged when unambiguous:
-stray characters removed ("Gal1`075" -> "Gal1075"), and a digits-only label joined to the one label of the same
-species and locality that is letters + the same digits ("1036" -> "Gal1036"). Individuals typed at fewer than
---min_loci loci after that are left out (listed in the log).
-Combined: each locus matrix divided by its largest value (POFAD "standardized"), then averaged over the loci both
-individuals have. The raw (unstandardized) average is written too.
+alleles:      the two sequences of an individual at a locus; a single sequence counts twice
+sequences:    p-distance with simple indel coding (Simmons & Ochoterena 2000): differing characters / compared
+              characters. Characters are the alignment columns with a base in both sequences (IUPAC codes match if they
+              share a base) and one presence/absence character per distinct gap. Terminal gaps are missing data.
+individuals:  mean distance of the allele pairing with the smaller mean
+combined:     mean over the loci both individuals have, each locus divided by its largest distance ("standardized") or
+              not ("raw")
 
-Writes pofad_standardized.tsv, pofad_raw.tsv (square matrices), pofad_standardized.nex (SplitsTree distances),
-pofad_individuals.tsv (species, locality, loci per individual), pofad_target.tsv (target vs every species) and
-pofad_separation.tsv (nearest-neighbour distances: the target vs every reference individual).
+GenBank labels of one individual can differ between loci. Characters other than letters and digits are removed, and a
+label of digits only is joined to the one label of the same species and locality with letters + these digits.
+
+Outputs: pofad_standardized.tsv, pofad_raw.tsv   square matrices
+         pofad_standardized.nex                  the same for SplitsTree
+         pofad_individuals.tsv                   species, locality and loci of every individual
+         pofad_target.tsv                        distance of the target to every species
+         pofad_separation.tsv                    nearest neighbours of every individual
 """
-import argparse, collections, csv, itertools, os, re, statistics, sys
+import argparse
+import collections
+import csv
+import itertools
+import os
+import re
+import statistics
+import sys
 
-ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--alns", nargs="+", required=True, help="<locus>.best.fas")
-ap.add_argument("--meta", required=True, help="references.tsv")
-ap.add_argument("--name", required=True)
-ap.add_argument("--min_loci", type=int, default=3)
-a = ap.parse_args()
+IUPAC = {code: set(bases) for code, bases in {
+    "A": "A", "C": "C", "G": "G", "T": "T", "R": "AG", "Y": "CT", "K": "GT", "M": "AC", "S": "CG",
+    "W": "AT", "B": "CGT", "D": "AGT", "H": "ACT", "V": "ACG"}.items()}
+MISSING = "?"
 
-IUPAC = {"A": "A", "C": "C", "G": "G", "T": "T", "R": "AG", "Y": "CT", "K": "GT", "M": "AC", "S": "CG",
-         "W": "AT", "B": "CGT", "D": "AGT", "H": "ACT", "V": "ACG"}
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--alns", nargs="+", required=True, help="<locus>.best.fas")
+parser.add_argument("--meta", required=True, help="references.tsv")
+parser.add_argument("--name", required=True, help="name of the target; its alleles are <name>_h1 and <name>_h2")
+parser.add_argument("--min_loci", type=int, default=3, help="loci an individual needs")
+args = parser.parse_args()
+target = args.name
 
+
+def log(message):
+    print(message, file=sys.stderr)
+
+
+# ---- distance between two sequences
 
 def read_fasta(path):
-    out = {}
+    seqs = {}
     name = None
     with open(path) as fh:
         for line in fh:
             line = line.strip()
             if line.startswith(">"):
                 name = line[1:].split()[0]
-                out[name] = []
+                seqs[name] = []
             elif name:
-                out[name].append(line.upper())
-    return {n: "".join(s) for n, s in out.items()}
+                seqs[name].append(line.upper())
+    return {name: "".join(parts) for name, parts in seqs.items()}
+
+
+def mask_terminal_gaps(seq):
+    seq = seq.replace("N", MISSING)
+    without_start = seq.lstrip("-")
+    core = without_start.rstrip("-")
+    n_start = len(seq) - len(without_start)
+    return MISSING * n_start + core + MISSING * (len(seq) - n_start - len(core))
+
+
+def indel_state(seq, own_gaps, gap):
+    """1: the sequence has exactly this gap; 0: it has bases over the whole gap; ?: anything else."""
+    if gap in own_gaps:
+        return "1"
+    span = seq[slice(*gap)]
+    return MISSING if MISSING in span or "-" in span else "0"
 
 
 def encode(seqs):
-    """Base columns ('?' = missing: terminal gaps, N) and simple indel characters per sequence."""
-    cols, gaps = {}, {}
-    for n, s in seqs.items():
-        s = s.replace("N", "?")
-        first = next((i for i, c in enumerate(s) if c != "-"), len(s))
-        last = next((i for i in range(len(s) - 1, -1, -1) if s[i] != "-"), -1)
-        s = "?" * first + s[first:last + 1] + "?" * (len(s) - last - 1)
-        cols[n] = s
-        runs, i = [], 0
-        while i < len(s):
-            if s[i] == "-":
-                j = i
-                while j < len(s) and s[j] == "-":
-                    j += 1
-                runs.append((i, j))
-                i = j
-            else:
-                i += 1
-        gaps[n] = set(runs)
-    intervals = sorted(set().union(*gaps.values()))
-    sic = {}
-    for n, s in cols.items():
-        states = []
-        for st, en in intervals:
-            span = s[st:en]
-            if (st, en) in gaps[n]:
-                states.append("1")
-            elif "?" in span:
-                states.append("?")
-            elif "-" not in span:
-                states.append("0")
-            else:
-                states.append("?")      # covered partly by another gap
-        sic[n] = "".join(states)
-    return cols, sic
+    """Alignment columns and indel characters of every sequence."""
+    columns = {name: mask_terminal_gaps(seq) for name, seq in seqs.items()}
+    gaps = {name: {match.span() for match in re.finditer("-+", seq)} for name, seq in columns.items()}
+    all_gaps = sorted(set().union(*gaps.values()))
+    indels = {name: "".join(indel_state(seq, gaps[name], gap) for gap in all_gaps) for name, seq in columns.items()}
+    return columns, indels
 
 
-def pdist(x, y, sx, sy):
-    diff = comp = 0
-    for c1, c2 in zip(x, y):
-        if c1 in "?-" or c2 in "?-":
-            continue
-        b1, b2 = IUPAC.get(c1), IUPAC.get(c2)
-        if b1 is None or b2 is None:
-            continue
-        comp += 1
-        diff += not (set(b1) & set(b2))
-    for c1, c2 in zip(sx, sy):
-        if c1 != "?" and c2 != "?":
-            comp += 1
-            diff += c1 != c2
-    return diff / comp if comp else None
+def sequence_distance(columns1, columns2, indels1, indels2):
+    n_compared = n_different = 0
+    for a, b in zip(columns1, columns2):
+        if a in IUPAC and b in IUPAC:
+            n_compared += 1
+            n_different += IUPAC[a].isdisjoint(IUPAC[b])
+    for a, b in zip(indels1, indels2):
+        if a != MISSING and b != MISSING:
+            n_compared += 1
+            n_different += a != b
+    return n_different / n_compared if n_compared else None
 
 
-with open(a.meta) as fh:
-    meta = {r["id"]: r for r in csv.DictReader(fh, delimiter="\t")}
+# ---- individuals
+
+with open(args.meta) as fh:
+    meta = {row["id"]: row for row in csv.DictReader(fh, delimiter="\t")}
 
 
-def label(r):
-    return re.sub(r"[^A-Za-z0-9]", "", r["individual"].split("_", 1)[-1])
+def clean_label(row):
+    return re.sub(r"[^A-Za-z0-9]", "", row["individual"].split("_", 1)[-1])
 
 
-labels = {}
-for r in meta.values():
-    labels.setdefault((r["species"], r["locality"]), set()).add(label(r))
-alias = {}
-for (sp, loc), labs in labels.items():
-    for lab in labs:
-        if lab.isdigit():
-            hit = [x for x in labs if x != lab and re.fullmatch(r"[A-Za-z]+" + lab, x)]
-            if len(hit) == 1:
-                alias[sp, lab] = hit[0]
-                print(f"  label {sp} {lab} -> {hit[0]}", file=sys.stderr)
+def find_aliases():
+    """{(species, label of digits only): full label}"""
+    labels_at = collections.defaultdict(set)
+    for row in meta.values():
+        labels_at[row["species"], row["locality"]].add(clean_label(row))
+    aliases = {}
+    for (species, _locality), labels in labels_at.items():
+        for label in filter(str.isdigit, labels):
+            full_labels = [other for other in labels if re.fullmatch("[A-Za-z]+" + label, other)]
+            if len(full_labels) == 1:
+                aliases[species, label] = full_labels[0]
+                log(f"  label {species} {label} -> {full_labels[0]}")
+    return aliases
 
 
-def individual(sid):
-    if sid.startswith(a.name + "_h") or sid == a.name:
-        return a.name
-    r = meta[sid]
-    lab = label(r)
-    return f"{r['species']}_{alias.get((r['species'], lab), lab)}"
+aliases = find_aliases()
 
 
-info = {a.name: dict(species="target", locality="Indonesia")}
-per_locus = {}
-for path in a.alns:
+def individual_of(seq_id):
+    if seq_id == target or seq_id.startswith(target + "_h"):
+        return target
+    row = meta[seq_id]
+    label = clean_label(row)
+    return f"{row['species']}_{aliases.get((row['species'], label), label)}"
+
+
+# ---- distances between individuals at one locus
+
+def alleles_by_individual(seqs, locus):
+    alleles = collections.defaultdict(list)
+    for seq_id in seqs:
+        alleles[individual_of(seq_id)].append(seq_id)
+    for individual, ids in alleles.items():
+        if len(ids) > 2:
+            log(f"  {locus} {individual}: {len(ids)} sequences, first two used ({','.join(ids)})")
+        alleles[individual] = (ids * 2)[:2] if len(ids) == 1 else ids[:2]
+    return alleles
+
+
+def locus_distances(alleles, columns, indels):
+    distances = {}
+    for ind1, ind2 in itertools.combinations(sorted(alleles), 2):
+        def allele_distance(i, j):
+            a, b = alleles[ind1][i], alleles[ind2][j]
+            return sequence_distance(columns[a], columns[b], indels[a], indels[b])
+
+        pairings = [(allele_distance(0, 0), allele_distance(1, 1)), (allele_distance(0, 1), allele_distance(1, 0))]
+        means = [sum(pairing) / 2 for pairing in pairings if None not in pairing]
+        if means:
+            distances[ind1, ind2] = distances[ind2, ind1] = min(means)
+    return distances
+
+
+info = {target: {"species": "target", "locality": "Indonesia"}}
+typed_at = {}      # locus -> individuals
+distances_at = {}  # locus -> {(individual, individual): distance}
+for path in args.alns:
     locus = os.path.basename(path).split(".")[0]
     seqs = read_fasta(path)
-    cols, sic = encode(seqs)
-    alleles = {}
-    for sid in seqs:
-        ind = individual(sid)
-        alleles.setdefault(ind, []).append(sid)
-        if ind != a.name:
-            info.setdefault(ind, dict(species=meta[sid]["species"], locality=meta[sid]["locality"]))
-    for ind, ids in alleles.items():
-        if len(ids) > 2:
-            print(f"  {locus} {ind}: {len(ids)} sequences, first two used ({','.join(ids)})", file=sys.stderr)
-            alleles[ind] = ids[:2]
-        elif len(ids) == 1:
-            alleles[ind] = ids * 2
-    dmat = {}
-    for i1, i2 in itertools.combinations(sorted(alleles), 2):
-        (x1, x2), (y1, y2) = alleles[i1], alleles[i2]
-        d = {}
-        for p, q in ((x1, y1), (x2, y2), (x1, y2), (x2, y1)):
-            d[p, q] = pdist(cols[p], cols[q], sic[p], sic[q])
-        pairs = [(d[x1, y1], d[x2, y2]), (d[x1, y2], d[x2, y1])]
-        pairs = [(u + v) / 2 for u, v in pairs if u is not None and v is not None]
-        if pairs:
-            dmat[i1, i2] = dmat[i2, i1] = min(pairs)
-    per_locus[locus] = (set(alleles), dmat)
-    print(f"  {locus}: {len(alleles)} individuals, {len(cols[next(iter(cols))])} columns, "
-          f"{len(sic[next(iter(sic))])} indel characters", file=sys.stderr)
+    columns, indels = encode(seqs)
+    alleles = alleles_by_individual(seqs, locus)
+    for individual, (first_id, _second_id) in alleles.items():
+        if individual != target:
+            info.setdefault(individual, {key: meta[first_id][key] for key in ("species", "locality")})
+    typed_at[locus] = set(alleles)
+    distances_at[locus] = locus_distances(alleles, columns, indels)
+    log(f"  {locus}: {len(alleles)} individuals, {len(next(iter(columns.values())))} columns, "
+        f"{len(next(iter(indels.values())))} indel characters")
 
-typed = collections.Counter(i for l in per_locus for i in per_locus[l][0])
-dropped = sorted(i for i in info if typed[i] < a.min_loci)
-for i in dropped:
-    print(f"  left out (typed at {typed[i]} loci): {i}", file=sys.stderr)
-    del info[i]
-inds = sorted(info, key=lambda i: (info[i]["species"] != "target", info[i]["species"], i))
-loci = sorted(per_locus)
-mx = {l: max(per_locus[l][1].values()) or 1.0 for l in loci}
+loci = sorted(typed_at)
+n_loci = collections.Counter(individual for typed in typed_at.values() for individual in typed)
+for individual in sorted(info):
+    if n_loci[individual] < args.min_loci:
+        log(f"  left out (typed at {n_loci[individual]} loci): {individual}")
+        del info[individual]
+individuals = sorted(info, key=lambda i: (i != target, info[i]["species"], i))
 
 
-def combined(i, j, standardize):
-    v = [per_locus[l][1][i, j] / (mx[l] if standardize else 1.0) for l in loci if (i, j) in per_locus[l][1]]
-    return (sum(v) / len(v), len(v)) if v else (None, 0)
+# ---- distances over all loci
+
+def combined_matrix(standardize):
+    divisor = {locus: (max(distances_at[locus].values()) or 1.0) if standardize else 1.0 for locus in loci}
+    matrix = {(individual, individual): 0.0 for individual in individuals}
+    for pair in itertools.permutations(individuals, 2):
+        values = [distances_at[locus][pair] / divisor[locus] for locus in loci if pair in distances_at[locus]]
+        if not values:
+            sys.exit(f"no shared locus: {pair[0]} and {pair[1]}")
+        matrix[pair] = sum(values) / len(values)
+    return matrix
 
 
-mats = {}
-for tag, std in (("standardized", True), ("raw", False)):
-    m = {(i, j): (0.0 if i == j else combined(i, j, std)[0]) for i in inds for j in inds}
-    missing = sorted({i for (i, j), v in m.items() if v is None})
-    if missing:
-        sys.exit(f"no shared locus for some pairs, e.g. {missing[:5]}")
-    mats[tag] = m
-    with open(f"pofad_{tag}.tsv", "w") as fh:
-        fh.write("\t".join(["individual"] + inds) + "\n")
-        for i in inds:
-            fh.write("\t".join([i] + [f"{m[i, j]:.6f}" for j in inds]) + "\n")
+def matrix_row(matrix, individual):
+    return [f"{matrix[individual, other]:.6f}" for other in individuals]
 
-m = mats["standardized"]
-with open("pofad_standardized.nex", "w") as fh:
-    fh.write(f"#NEXUS\nBEGIN taxa;\n  DIMENSIONS ntax={len(inds)};\n  TAXLABELS {' '.join(inds)};\nEND;\n")
-    fh.write(f"BEGIN distances;\n  DIMENSIONS ntax={len(inds)};\n  FORMAT labels=left diagonal triangle=both;\n"
-             "  MATRIX\n")
-    for i in inds:
-        fh.write(f"  {i} " + " ".join(f"{m[i, j]:.6f}" for j in inds) + "\n")
-    fh.write("  ;\nEND;\n")
 
-with open("pofad_individuals.tsv", "w") as fh:
-    fh.write("individual\tspecies\tlocality\tn_loci\tloci\n")
-    for i in inds:
-        have = [l for l in loci if i in per_locus[l][0]]
-        fh.write(f"{i}\t{info[i]['species']}\t{info[i]['locality']}\t{len(have)}\t{','.join(have)}\n")
+def write_matrix(path, matrix):
+    with open(path, "w") as out:
+        out.write("\t".join(["individual"] + individuals) + "\n")
+        for individual in individuals:
+            out.write("\t".join([individual] + matrix_row(matrix, individual)) + "\n")
 
-# target vs each species; within-species distances for comparison
-species = sorted({info[i]["species"] for i in inds} - {"target"})
-refs = [i for i in inds if i != a.name]
-with open("pofad_target.tsv", "w") as fh:
-    fh.write("species\tn\ttarget_min\ttarget_mean\twithin_mean\twithin_max\tnearest_individual\n")
-    rows = []
-    for sp in species:
-        mem = [i for i in refs if info[i]["species"] == sp]
-        d = {i: m[a.name, i] for i in mem}
-        w = [m[x, y] for x, y in itertools.combinations(mem, 2)]
-        near = min(d, key=d.get)
-        rows.append((min(d.values()), sp, len(mem), statistics.mean(d.values()),
-                     statistics.mean(w) if w else None, max(w) if w else None, near))
-    for dmin, sp, n, dmean, wm, wx, near in sorted(rows):
-        f = lambda v: "NA" if v is None else f"{v:.4f}"
-        fh.write(f"{sp}\t{n}\t{dmin:.4f}\t{dmean:.4f}\t{f(wm)}\t{f(wx)}\t{near}\n")
 
-# nearest neighbours: is the target farther from everyone than reference individuals are from each other?
-with open("pofad_separation.tsv", "w") as fh:
-    fh.write("individual\tspecies\tnn_any\tnn_any_individual\tnn_same_species\tnn_other_species\n")
-    for i in inds:
-        others = [j for j in inds if j != i]
-        nn = min(others, key=lambda j: m[i, j])
-        same = [m[i, j] for j in others if info[j]["species"] == info[i]["species"]]
-        diff = [m[i, j] for j in others if info[j]["species"] != info[i]["species"] and j != a.name]
-        f = lambda v: f"{min(v):.4f}" if v else "NA"
-        fh.write(f"{i}\t{info[i]['species']}\t{m[i, nn]:.4f}\t{nn}\t{f(same)}\t{f(diff)}\n")
-nn_t = min(m[a.name, j] for j in refs)
-nn_r = [min(m[i, j] for j in refs if j != i) for i in refs]
-rank = sum(v >= nn_t for v in nn_r)
-print(f"target nearest-neighbour distance {nn_t:.4f}; {rank} of {len(nn_r)} reference individuals have a "
-      f"nearest neighbour at least as far", file=sys.stderr)
+def write_nexus(path, matrix):
+    n = len(individuals)
+    with open(path, "w") as out:
+        out.write(f"#NEXUS\nBEGIN taxa;\n  DIMENSIONS ntax={n};\n  TAXLABELS {' '.join(individuals)};\nEND;\n")
+        out.write(f"BEGIN distances;\n  DIMENSIONS ntax={n};\n  FORMAT labels=left diagonal triangle=both;\n  MATRIX\n")
+        for individual in individuals:
+            out.write(f"  {individual} {' '.join(matrix_row(matrix, individual))}\n")
+        out.write("  ;\nEND;\n")
+
+
+distance = combined_matrix(standardize=True)
+write_matrix("pofad_standardized.tsv", distance)
+write_matrix("pofad_raw.tsv", combined_matrix(standardize=False))
+write_nexus("pofad_standardized.nex", distance)
+
+with open("pofad_individuals.tsv", "w") as out:
+    out.write("individual\tspecies\tlocality\tn_loci\tloci\n")
+    for individual in individuals:
+        own_loci = [locus for locus in loci if individual in typed_at[locus]]
+        out.write(f"{individual}\t{info[individual]['species']}\t{info[individual]['locality']}\t{len(own_loci)}\t"
+                  f"{','.join(own_loci)}\n")
+
+
+# ---- target against every species
+
+def format_distance(value):
+    return "NA" if value is None else f"{value:.4f}"
+
+
+references = [individual for individual in individuals if individual != target]
+species_rows = []
+for species in sorted({info[individual]["species"] for individual in references}):
+    members = [individual for individual in references if info[individual]["species"] == species]
+    to_target = {member: distance[target, member] for member in members}
+    within = [distance[pair] for pair in itertools.combinations(members, 2)]
+    species_rows.append((min(to_target.values()), species, len(members), statistics.mean(to_target.values()),
+                         statistics.mean(within) if within else None, max(within, default=None),
+                         min(to_target, key=to_target.get)))
+with open("pofad_target.tsv", "w") as out:
+    out.write("species\tn\ttarget_min\ttarget_mean\twithin_mean\twithin_max\tnearest_individual\n")
+    for target_min, species, n, target_mean, within_mean, within_max, nearest in sorted(species_rows):
+        out.write(f"{species}\t{n}\t{target_min:.4f}\t{target_mean:.4f}\t{format_distance(within_mean)}\t"
+                  f"{format_distance(within_max)}\t{nearest}\n")
+
+# ---- nearest neighbours
+
+with open("pofad_separation.tsv", "w") as out:
+    out.write("individual\tspecies\tnn_any\tnn_any_individual\tnn_same_species\tnn_other_species\n")
+    for individual in individuals:
+        species = info[individual]["species"]
+        others = [other for other in individuals if other != individual]
+        nearest = min(others, key=lambda other: distance[individual, other])
+        same_species = [distance[individual, other] for other in others if info[other]["species"] == species]
+        other_species = [distance[individual, other] for other in others
+                         if info[other]["species"] != species and other != target]
+        out.write(f"{individual}\t{species}\t{distance[individual, nearest]:.4f}\t{nearest}\t"
+                  f"{format_distance(min(same_species, default=None))}\t"
+                  f"{format_distance(min(other_species, default=None))}\n")
+
+
+def nearest_reference(individual):
+    return min(distance[individual, other] for other in references if other != individual)
+
+
+target_nearest = nearest_reference(target)
+n_as_far = sum(nearest_reference(individual) >= target_nearest for individual in references)
+log(f"target nearest-neighbour distance {target_nearest:.4f}; {n_as_far} of {len(references)} reference individuals "
+    f"have a nearest neighbour at least as far")

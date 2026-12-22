@@ -1,122 +1,146 @@
 #!/usr/bin/env python3
-"""Sort the GenBank records and Dryad sequences into one reference FASTA per locus.
+"""GenBank records and Dryad sequences sorted by locus.
 
-Writes <outdir>/<locus>.fa (sequence IDs: accession, or D_<name> for Dryad) and references.tsv:
-id, locus, source, species, individual, allele, locality, length.
- - species: organism without the genus ("Porites cf. lobata" -> cf_lobata)
- - individual / allele: the isolate or strain without its allele suffix (Hellberg 2016: a1/a2;
-   Prada 2014: one trailing letter); allele '' = one diploid consensus sequence (IUPAC codes) per
-   individual; ITS clones: allele = clone
-Records matching no rule in genbank_rules.tsv are skipped (counted on stderr).
+Records are assigned to loci by the rules of --rules (pattern in the definition, or accession range); records without
+a rule are skipped.
+
+Outputs: <outdir>/<locus>.fa       IDs: accession, or D_<name> for Dryad
+         <outdir>/references.tsv   id, locus, source, species, individual, allele, locality, length
 """
-import argparse, collections, csv, os, re, sys
+import argparse
+import collections
+import csv
+import os
+import re
+import sys
 
-ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--gb", nargs="+", required=True, help="source=records.gb")
-ap.add_argument("--rules", required=True)
-ap.add_argument("--loci", required=True)
-ap.add_argument("--dryad_dir")
-ap.add_argument("--dryad_files")
-ap.add_argument("--dryad_species")
-ap.add_argument("--outdir", required=True)
-a = ap.parse_args()
+COLUMNS = ["id", "locus", "source", "species", "individual", "allele", "locality", "length"]
+# allele suffix of the isolate names
+HELLBERG_LABEL = re.compile(r"(.+?)(a[12])$")
+PRADA_LABEL = re.compile(r"(.+?)([a-z])$")
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--gb", nargs="+", required=True, help="source=records.gb")
+parser.add_argument("--rules", required=True)
+parser.add_argument("--loci", required=True)
+parser.add_argument("--dryad_dir")
+parser.add_argument("--dryad_files")
+parser.add_argument("--dryad_species")
+parser.add_argument("--outdir", required=True)
+args = parser.parse_args()
 
 
-def table(path):
+def read_table(path):
     with open(path) as fh:
-        return [r for r in csv.DictReader(fh, delimiter="\t")]
+        return list(csv.DictReader(fh, delimiter="\t"))
 
 
-loci = [r["locus"] for r in table(a.loci)]
-rules = table(a.rules)
+loci = [row["locus"] for row in read_table(args.loci)]
+rules = read_table(args.rules)
+rows = []
+sequences = collections.defaultdict(list)   # locus -> [(id, sequence)]
+n_skipped = collections.Counter()
+
+
+def add_reference(seq, **row):
+    rows.append({**row, "length": len(seq)})
+    sequences[row["locus"]].append((row["id"], seq))
+
+
+# ---- GenBank
+
+def parse_genbank(path):
+    """Accession, definition, source qualifiers and sequence of every record."""
+    with open(path) as fh:
+        text = fh.read()
+    for record in text.split("\n//")[:-1]:
+        if "ORIGIN" not in record:
+            continue
+        accession = re.search(r"^ACCESSION\s+(\S+)", record, re.M).group(1)
+        definition = " ".join(re.search(r"^DEFINITION\s+(.*?)\n\S", record, re.M | re.S).group(1).split())
+        qualifiers = dict(re.findall(r'/(organism|isolate|strain|clone|geo_loc_name|country)="([^"]+)"', record))
+        seq = "".join(re.findall(r"[A-Za-z]+", record.split("ORIGIN", 1)[1])).upper()
+        yield accession, definition, qualifiers, seq
+
+
+def in_accession_range(accession, accession_range):
+    """True if e.g. KX123 lies in KX100-KX200."""
+    match, low, high = (re.match(r"([A-Z]+)(\d+)", acc) for acc in (accession, *accession_range.split("-")))
+    return bool(match) and match.group(1) == low.group(1) and \
+        int(low.group(2)) <= int(match.group(2)) <= int(high.group(2))
+
+
+def locus_of(source, accession, definition):
+    for rule in rules:
+        if rule["source"] != source:
+            continue
+        if rule["field"] == "definition" and re.search(rule["pattern"], definition, re.I):
+            return rule["locus"]
+        if rule["field"] == "accession" and in_accession_range(accession, rule["pattern"]):
+            return rule["locus"]
+    return None
 
 
 def species_label(organism):
+    """ "Porites cf. lobata" -> "cf_lobata" """
     words = organism.replace(".", "").split()[1:]
     return re.sub(r"[^A-Za-z0-9_]", "", "_".join(words)) or "sp"
 
 
-def acc_in(acc, rng):
-    lo, hi = rng.split("-")
-    m = re.match(r"([A-Z]+)(\d+)", acc)
-    l, h = re.match(r"([A-Z]+)(\d+)", lo), re.match(r"([A-Z]+)(\d+)", hi)
-    return m and m.group(1) == l.group(1) and int(l.group(2)) <= int(m.group(2)) <= int(h.group(2))
+def split_label(label, pattern):
+    """Individual and allele; the allele is empty for one consensus sequence per individual."""
+    match = pattern.match(label)
+    return match.groups() if match else (label, "")
 
 
-def parse_gb(path):
-    with open(path) as fh:
-        txt = fh.read()
-    for rec in txt.split("\n//")[:-1]:
-        if "ORIGIN" not in rec:
-            continue
-        acc = re.search(r"^ACCESSION\s+(\S+)", rec, re.M).group(1)
-        d = " ".join(re.search(r"^DEFINITION\s+(.*?)\n\S", rec, re.M | re.S).group(1).split())
-        q = dict(re.findall(r'/(organism|isolate|strain|clone|geo_loc_name|country)="([^"]+)"', rec))
-        seq = "".join(re.findall(r"[A-Za-z]+", rec.split("ORIGIN", 1)[1])).upper()
-        yield acc, d, q, seq
-
-
-rows, seqs = [], collections.defaultdict(list)
-skipped = collections.Counter()
-for item in a.gb:
+for item in args.gb:
     source, path = item.split("=", 1)
-    for acc, d, q, seq in parse_gb(path):
-        locus = None
-        for r in rules:
-            if r["source"] != source:
-                continue
-            if (r["field"] == "definition" and re.search(r["pattern"], d, re.I)) or \
-               (r["field"] == "accession" and acc_in(acc, r["pattern"])):
-                locus = r["locus"]
-                break
+    for accession, definition, qualifiers, seq in parse_genbank(path):
+        locus = locus_of(source, accession, definition)
         if locus not in loci:
-            skipped[source] += 1
+            n_skipped[source] += 1
             continue
-        label = q.get("isolate") or q.get("strain") or acc
-        if locus == "ITS" and q.get("clone"):
-            ind, allele = label, q["clone"]
-        elif source.startswith("Hellberg"):
-            m = re.match(r"(.+?)(a[12])$", label)
-            ind, allele = (m.group(1), m.group(2)) if m else (label, "")
+        label = qualifiers.get("isolate") or qualifiers.get("strain") or accession
+        if locus == "ITS" and qualifiers.get("clone"):
+            individual, allele = label, qualifiers["clone"]
         else:
-            m = re.match(r"(.+?)([a-z])$", label)
-            ind, allele = (m.group(1), m.group(2)) if m else (label, "")
-        rows.append(dict(id=acc, locus=locus, source=source, species=species_label(q.get("organism", "")),
-                         individual=f"{source}_{ind}", allele=allele,
-                         locality=q.get("geo_loc_name") or q.get("country", ""), length=len(seq)))
-        seqs[locus].append((acc, seq))
+            individual, allele = split_label(label, HELLBERG_LABEL if source.startswith("Hellberg") else PRADA_LABEL)
+        add_reference(seq, id=accession, locus=locus, source=source,
+                      species=species_label(qualifiers.get("organism", "")), individual=f"{source}_{individual}",
+                      allele=allele, locality=qualifiers.get("geo_loc_name") or qualifiers.get("country", ""))
 
-if a.dryad_files:
-    codes = {r["code"]: r["species"] for r in table(a.dryad_species)}
-    for f in table(a.dryad_files):
-        with open(os.path.join(a.dryad_dir, f["file"])) as fh:
-            recs = fh.read().split(">")[1:]
-        for r in recs:
-            head, *body = r.strip().split("\n")
-            name = head.strip()
-            seq = "".join(body).replace("-", "").upper()
-            code, loc = name.split("_")[:2]
-            m = re.match(r"(.+?)([a-z])$", name)
-            ind, allele = (m.group(1), m.group(2)) if m else (name, "")
-            sid = "D_" + name
-            rows.append(dict(id=sid, locus=f["locus"], source=f["source"], species=codes[code],
-                             individual=f"Prada2014_{ind}", allele=allele, locality=loc, length=len(seq)))
-            seqs[f["locus"]].append((sid, seq))
+# ---- Dryad: aligned FASTA files, names <species code>_<locality>_...<allele>
 
-os.makedirs(a.outdir, exist_ok=True)
+if args.dryad_files:
+    species_of_code = {row["code"]: row["species"] for row in read_table(args.dryad_species)}
+    for entry in read_table(args.dryad_files):
+        with open(os.path.join(args.dryad_dir, entry["file"])) as fh:
+            records = fh.read().split(">")[1:]
+        for record in records:
+            header, *lines = record.strip().split("\n")
+            name = header.strip()
+            code, locality = name.split("_")[:2]
+            individual, allele = split_label(name, PRADA_LABEL)
+            add_reference("".join(lines).replace("-", "").upper(), id=f"D_{name}", locus=entry["locus"],
+                          source=entry["source"], species=species_of_code[code],
+                          individual=f"Prada2014_{individual}", allele=allele, locality=locality)
+
+# ---- output
+
+os.makedirs(args.outdir, exist_ok=True)
 for locus in loci:
-    with open(os.path.join(a.outdir, f"{locus}.fa"), "w") as fh:
-        for sid, seq in seqs.get(locus, []):
-            fh.write(f">{sid}\n{seq}\n")
-with open(os.path.join(a.outdir, "references.tsv"), "w") as fh:
-    w = csv.DictWriter(fh, ["id", "locus", "source", "species", "individual", "allele", "locality", "length"],
-                       delimiter="\t", lineterminator="\n")
-    w.writeheader()
-    w.writerows(rows)
-c = collections.Counter((r["locus"], r["source"]) for r in rows)
-for (locus, source), n in sorted(c.items()):
+    with open(os.path.join(args.outdir, f"{locus}.fa"), "w") as out:
+        for name, seq in sequences[locus]:
+            out.write(f">{name}\n{seq}\n")
+with open(os.path.join(args.outdir, "references.tsv"), "w") as out:
+    writer = csv.DictWriter(out, COLUMNS, delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+
+n_per_locus = collections.Counter((row["locus"], row["source"]) for row in rows)
+for (locus, source), n in sorted(n_per_locus.items()):
     print(f"  {locus}\t{source}\t{n}", file=sys.stderr)
-print(f"  skipped (no rule): {dict(skipped)}", file=sys.stderr)
-missing = [l for l in loci if not seqs.get(l)]
+print(f"  skipped (no rule): {dict(n_skipped)}", file=sys.stderr)
+missing = [locus for locus in loci if not sequences[locus]]
 if missing:
     raise SystemExit(f"no reference sequences for: {missing}")

@@ -1,68 +1,98 @@
 #!/usr/bin/env python3
-"""Target sequences of each locus, in the orientation of its reference sequences.
+"""Sequences of the target per locus, in the orientation of the reference sequences.
 
-Nuclear loci: two alleles (<name>_h1, <name>_h2) from the reference span with the phased SNVs of
-the target applied (WhatsHap GT a|b); a heterozygous SNV left unphased goes into both alleles as an
-IUPAC code. SNVs only: ONT indel calls are not used. Mitochondrial and ITS loci: the assembly
-sequence of the span (<name>), no alleles (haploid or multi-copy).
+nuclear loci:  two alleles (<name>_h1, <name>_h2), the assembly with the phased SNVs applied; an unphased heterozygous
+               SNV is an IUPAC code in both. Indels are not applied.
+other loci:    the assembly sequence (<name>)
 
-Writes target_<locus>.fa per locus and alleles.tsv (one row per locus).
+Outputs: target_<locus>.fa
+         alleles.tsv   one row per locus
 """
-import argparse, collections, csv
-import pysam
+import argparse
+import collections
+import csv
 
-ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--beds", nargs="+", required=True, help="<locus>.bed from locate_locus.py")
-ap.add_argument("--loci", required=True)
-ap.add_argument("--fasta", required=True)
-ap.add_argument("--vcf", required=True, help="phased SNVs of the target (bgzipped)")
-ap.add_argument("--name", required=True)
-a = ap.parse_args()
+import pysam
 
 IUPAC = {frozenset("AG"): "R", frozenset("CT"): "Y", frozenset("GT"): "K", frozenset("AC"): "M",
          frozenset("CG"): "S", frozenset("AT"): "W"}
-COMP = str.maketrans("ACGTRYKMSWN", "TGCAYRMKSWN")
-with open(a.loci) as fh:
-    kind = {r["locus"]: r["kind"] for r in csv.DictReader(fh, delimiter="\t")}
-fa = pysam.FastaFile(a.fasta)
-vcf = pysam.VariantFile(a.vcf)
+COMPLEMENT = str.maketrans("ACGTRYKMSWN", "TGCAYRMKSWN")
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--beds", nargs="+", required=True, help="<locus>.bed of locate_locus.py")
+parser.add_argument("--loci", required=True, help="table with the kind of every locus")
+parser.add_argument("--fasta", required=True, help="target FASTA")
+parser.add_argument("--vcf", required=True, help="phased SNVs of the target")
+parser.add_argument("--name", required=True, help="name of the target")
+args = parser.parse_args()
+
+with open(args.loci) as fh:
+    kind_of = {row["locus"]: row["kind"] for row in csv.DictReader(fh, delimiter="\t")}
+target = pysam.FastaFile(args.fasta)
+vcf = pysam.VariantFile(args.vcf)
+
+
+def is_biallelic_snv(record):
+    return len(record.ref) == 1 and record.alts and len(record.alts) == 1 and len(record.alts[0]) == 1
+
+
+def phased_alleles(sequence, chrom, start, end):
+    """Two copies of the sequence with the SNVs applied, and the number of SNVs per type."""
+    hap1, hap2 = list(sequence), list(sequence)
+    counts = collections.Counter()
+    phase_sets = set()
+    if chrom not in vcf.header.contigs:
+        return sequence, sequence, counts
+
+    for record in vcf.fetch(chrom, start, end):
+        sample = record.samples[0]
+        if sample.phased:
+            phase_sets.add(sample.get("PS"))
+        genotype = sample.get("GT")
+        if not is_biallelic_snv(record) or genotype is None or None in genotype:
+            continue
+        i = record.pos - 1 - start
+        bases = (record.ref.upper(), record.alts[0].upper())
+        first, second = genotype
+        if first == second:
+            hap1[i] = hap2[i] = bases[first]
+            counts["hom_alt"] += first == 1
+        elif sample.phased:
+            hap1[i], hap2[i] = bases[first], bases[second]
+            counts["het_phased"] += 1
+        else:
+            hap1[i] = hap2[i] = IUPAC[frozenset(bases)]
+            counts["het_unphased"] += 1
+    counts["phase_sets"] = len(phase_sets - {None})
+    return "".join(hap1), "".join(hap2), counts
+
+
 rows = []
-for bed in a.beds:
+for bed in args.beds:
     with open(bed) as fh:
-        chrom, s0, e, locus, _score, strand = fh.readline().split()[:6]
-    s0, e = int(s0), int(e)
-    ref = list(fa.fetch(chrom, s0, e).upper())
-    h1, h2 = ref[:], ref[:]
-    n = collections.Counter()
-    if kind[locus] == "nuclear" and chrom in vcf.header.contigs:
-        for r in vcf.fetch(chrom, s0, e):
-            if len(r.ref) != 1 or not r.alts or len(r.alts) != 1 or len(r.alts[0]) != 1:
-                continue
-            smp = r.samples[0]
-            gt, phased = smp.get("GT"), smp.phased
-            if gt is None or None in gt:
-                continue
-            i = r.pos - 1 - s0
-            al = [r.ref.upper(), r.alts[0].upper()]
-            if gt[0] == gt[1]:
-                h1[i] = h2[i] = al[gt[0]]; n["hom_alt"] += gt[0] == 1
-            elif phased:
-                h1[i], h2[i] = al[gt[0]], al[gt[1]]; n["het_phased"] += 1
-            else:
-                h1[i] = h2[i] = IUPAC[frozenset(al)]; n["het_unphased"] += 1
-        ps = {r.samples[0].get("PS") for r in vcf.fetch(chrom, s0, e) if r.samples[0].phased}
-        n["phase_sets"] = len(ps - {None})
-    seqs = [("".join(h1), f"{a.name}_h1"), ("".join(h2), f"{a.name}_h2")] if kind[locus] == "nuclear" \
-        else [("".join(ref), a.name)]
-    with open(f"target_{locus}.fa", "w") as fh:
-        for s, sid in seqs:
+        chrom, start, end, locus, _score, strand = fh.readline().split()[:6]
+    start, end = int(start), int(end)
+    sequence = target.fetch(chrom, start, end).upper()
+
+    is_nuclear = kind_of[locus] == "nuclear"
+    if is_nuclear:
+        hap1, hap2, counts = phased_alleles(sequence, chrom, start, end)
+        records = [(f"{args.name}_h1", hap1), (f"{args.name}_h2", hap2)]
+    else:
+        counts = collections.Counter()
+        records = [(args.name, sequence)]
+
+    with open(f"target_{locus}.fa", "w") as out:
+        for name, seq in records:
             if strand == "-":
-                s = s.translate(COMP)[::-1]
-            fh.write(f">{sid}\n{s}\n")
-    rows.append(dict(locus=locus, kind=kind[locus], region=f"{chrom}:{s0 + 1}-{e}({strand})", length=e - s0,
-                     het_phased=n["het_phased"], het_unphased=n["het_unphased"], hom_alt=n["hom_alt"],
-                     phase_sets=n["phase_sets"],
-                     note="" if kind[locus] == "nuclear" else "assembly sequence only (no alleles)"))
-with open("alleles.tsv", "w") as fh:
-    w = csv.DictWriter(fh, list(rows[0]), delimiter="\t", lineterminator="\n")
-    w.writeheader(); w.writerows(sorted(rows, key=lambda r: r["locus"]))
+                seq = seq.translate(COMPLEMENT)[::-1]
+            out.write(f">{name}\n{seq}\n")
+    rows.append({"locus": locus, "kind": kind_of[locus], "region": f"{chrom}:{start + 1}-{end}({strand})",
+                 "length": end - start, "het_phased": counts["het_phased"], "het_unphased": counts["het_unphased"],
+                 "hom_alt": counts["hom_alt"], "phase_sets": counts["phase_sets"],
+                 "note": "" if is_nuclear else "assembly sequence only (no alleles)"})
+
+with open("alleles.tsv", "w") as out:
+    writer = csv.DictWriter(out, list(rows[0]), delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(sorted(rows, key=lambda r: r["locus"]))

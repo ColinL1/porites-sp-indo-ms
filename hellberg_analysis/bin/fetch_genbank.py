@@ -1,44 +1,56 @@
 #!/usr/bin/env python3
-"""Download the GenBank flat files matching an Entrez nuccore query (esearch + efetch, history server).
-usage: fetch_genbank.py --term '<query>' --out records.gb"""
-import argparse, re, sys, time, urllib.parse, urllib.request
+"""GenBank flat files of all records that match an Entrez nuccore query."""
+import argparse
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-ap = argparse.ArgumentParser(description=__doc__)
-ap.add_argument("--term", required=True)
-ap.add_argument("--out", required=True)
-ap.add_argument("--batch", type=int, default=200)
-a = ap.parse_args()
+TRIES = 5
+PAUSE = 0.4   # seconds; NCBI allows 3 requests per second without an API key
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--term", required=True, help="Entrez query")
+parser.add_argument("--out", required=True, help="output file")
+parser.add_argument("--batch", type=int, default=200, help="records per request")
+args = parser.parse_args()
 
 
-def get(url, data=None, tries=5):
-    for i in range(tries):
+def request(tool, **query):
+    """Response of an E-utility; a failed request is repeated after a pause."""
+    url = f"{EUTILS}/{tool}.fcgi?{urllib.parse.urlencode(query)}"
+    for attempt in range(1, TRIES + 1):
         try:
-            with urllib.request.urlopen(url, data=data, timeout=300) as r:
-                return r.read().decode()
-        except Exception as e:  # network hiccup or NCBI throttling: back off and retry
-            print(f"  retry {i + 1}/{tries}: {e}", file=sys.stderr)
-            time.sleep(5 * (i + 1))
+            with urllib.request.urlopen(url, timeout=300) as response:
+                return response.read().decode()
+        except Exception as error:
+            print(f"  retry {attempt}/{TRIES}: {error}", file=sys.stderr)
+            time.sleep(5 * attempt)
     raise SystemExit(f"failed: {url}")
 
 
-q = urllib.parse.urlencode({"db": "nuccore", "term": a.term, "usehistory": "y", "retmax": 0})
-x = get(f"{EUTILS}/esearch.fcgi?{q}")
-count = int(re.search(r"<Count>(\d+)</Count>", x).group(1))
-webenv = re.search(r"<WebEnv>(\S+?)</WebEnv>", x).group(1)
-qkey = re.search(r"<QueryKey>(\d+)</QueryKey>", x).group(1)
-print(f"{a.term}: {count} records", file=sys.stderr)
-if count == 0:
+# ---- search, results kept on the NCBI history server
+
+search = request("esearch", db="nuccore", term=args.term, usehistory="y", retmax=0)
+n_records = int(re.search(r"<Count>(\d+)</Count>", search).group(1))
+web_env = re.search(r"<WebEnv>(\S+?)</WebEnv>", search).group(1)
+query_key = re.search(r"<QueryKey>(\d+)</QueryKey>", search).group(1)
+print(f"{args.term}: {n_records} records", file=sys.stderr)
+if n_records == 0:
     raise SystemExit("query matched no records")
-n = 0
-with open(a.out, "w") as fh:
-    for start in range(0, count, a.batch):
-        q = urllib.parse.urlencode({"db": "nuccore", "query_key": qkey, "WebEnv": webenv, "rettype": "gb",
-                                    "retmode": "text", "retstart": start, "retmax": a.batch})
-        txt = get(f"{EUTILS}/efetch.fcgi?{q}")
-        n += txt.count("\n//")
-        fh.write(txt)
-        time.sleep(0.4)  # NCBI: at most 3 requests per second without an API key
-if n != count:
-    raise SystemExit(f"got {n} of {count} records")
-print(f"wrote {n} records to {a.out}", file=sys.stderr)
+
+# ---- download in batches
+
+n_written = 0
+with open(args.out, "w") as out:
+    for start in range(0, n_records, args.batch):
+        records = request("efetch", db="nuccore", query_key=query_key, WebEnv=web_env, rettype="gb",
+                          retmode="text", retstart=start, retmax=args.batch)
+        n_written += records.count("\n//")
+        out.write(records)
+        time.sleep(PAUSE)
+if n_written != n_records:
+    raise SystemExit(f"got {n_written} of {n_records} records")
+print(f"wrote {n_written} records to {args.out}", file=sys.stderr)
