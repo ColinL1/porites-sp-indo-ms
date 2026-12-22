@@ -1,5 +1,4 @@
-// modules/07_plots.nf -- Analysis plots of a taxon set: quartet support, tanglegram, normalised RF.
-// Included by ../main.nf; results layout: the output block there.
+// Quartet support, tanglegram and Robinson-Foulds distance of a taxon set.
 
 process PLOT {
     conda 'conda-forge::r-base=4.5.2 conda-forge::r-ape=5.8_1 conda-forge::r-phytools=2.5_2 conda-forge::r-phangorn=2.12.1'

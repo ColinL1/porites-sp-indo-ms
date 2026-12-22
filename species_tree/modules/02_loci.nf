@@ -1,5 +1,4 @@
-// modules/02_loci.nf -- Loci complete and single-copy in every genome of a taxon set (protein sequences).
-// Included by ../main.nf; results layout: the output block there.
+// Protein sequences of the loci that are complete and single-copy in every genome of a taxon set.
 
 process SHARED_LOCI {
     conda 'conda-forge::python=3.12.13'

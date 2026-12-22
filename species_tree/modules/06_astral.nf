@@ -1,5 +1,4 @@
-// modules/06_astral.nf -- ASTRAL-IV species tree from the gene trees, rooted on the outgroup.
-// Included by ../main.nf; results layout: the output block there.
+// ASTRAL-IV species tree from the gene trees, rooted on the outgroup.
 
 process ASTRAL {
     conda 'bioconda::aster=1.25'

@@ -1,5 +1,4 @@
-// modules/05_gene_trees.nf -- One ML tree per locus (IQ-TREE -S).
-// Included by ../main.nf; results layout: the output block there.
+// One ML tree per locus (IQ-TREE).
 
 process GENE_TREES {
     conda 'bioconda::iqtree=3.1.3'

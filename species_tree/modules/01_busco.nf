@@ -1,5 +1,4 @@
-// modules/01_busco.nf -- BUSCO (genome mode, offline) on one genome.
-// Included by ../main.nf; results layout: the output block there.
+// BUSCO on one genome (genome mode, offline).
 
 process BUSCO {
     conda 'bioconda::busco=6.1.0'

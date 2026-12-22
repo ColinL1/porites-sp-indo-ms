@@ -1,8 +1,4 @@
-# Final assembly (GenomeMaker results_v1.2, release_curation). Launch from species_tree/:
-#   nextflow run main.nf -params-file params/Porites_sp_v1_2.yaml
-# Paths are relative to the launch directory; ../data/ holds links (see ../data/README.md).
-# Every genome (the new one and the references): name, accession or fasta, small, large.
-# A fasta path in it is relative to the folder of genomes.tsv; accessions are downloaded from NCBI.
+# Porites sp. Indonesia, assembly release v1.2. Paths are relative to species_tree/.
 genomes: genomes.tsv
 outgroup: Amuricata_GCA_036669905.1
 outdir: results/Porites_sp_v1_2

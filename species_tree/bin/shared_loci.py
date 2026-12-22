@@ -1,30 +1,39 @@
 #!/usr/bin/env python3
-"""Write one protein FASTA per BUSCO locus that is complete and single-copy in every genome.
+"""Protein FASTA of every BUSCO locus that is single-copy in all genomes.
 
-usage: shared_loci.py lineage outdir name=busco_dir [name=busco_dir ...]
-Headers are the genome names. outdir/shared_genes.txt lists the loci.
+usage: shared_loci.py <lineage> <outdir> <name=busco_dir> ...
 """
 import os
 import sys
 
-lineage, outdir = sys.argv[1], sys.argv[2]
-genomes = dict(a.split('=', 1) for a in sys.argv[3:])
+
+def read_sequence(path):
+    with open(path) as handle:
+        return ''.join(line.strip() for line in handle if not line.startswith('>'))
+
+
+lineage, outdir = sys.argv[1:3]
+genomes = dict(arg.split('=', 1) for arg in sys.argv[3:])
 os.makedirs(outdir, exist_ok=True)
 
-sc = {}
-for name, d in genomes.items():
-    path = os.path.join(d, f'run_{lineage}', 'busco_sequences', 'single_copy_busco_sequences')
+single_copy_dirs = {}
+loci_per_genome = []
+for name, busco_dir in genomes.items():
+    path = os.path.join(busco_dir, f'run_{lineage}', 'busco_sequences', 'single_copy_busco_sequences')
     if not os.path.isdir(path):
         sys.exit(f'ERROR: {path} not found for {name}')
-    sc[name] = path
-    genes = {f[:-4] for f in os.listdir(path) if f.endswith('.faa')}
-    shared = genes if name == next(iter(genomes)) else shared & genes
+    single_copy_dirs[name] = path
+    loci_per_genome.append({f.removesuffix('.faa') for f in os.listdir(path) if f.endswith('.faa')})
 
-for gene in sorted(shared):
-    with open(os.path.join(outdir, f'{gene}.fasta'), 'w') as o:
-        for name, path in sc.items():
-            seq = ''.join(l.strip() for l in open(os.path.join(path, f'{gene}.faa')) if not l.startswith('>'))
-            o.write(f'>{name}\n{seq}\n')
-with open(os.path.join(outdir, 'shared_genes.txt'), 'w') as o:
-    o.write('\n'.join(sorted(shared)) + '\n')
+shared = sorted(set.intersection(*loci_per_genome))
+
+for locus in shared:
+    with open(os.path.join(outdir, f'{locus}.fasta'), 'w') as out:
+        for name, path in single_copy_dirs.items():
+            sequence = read_sequence(os.path.join(path, f'{locus}.faa'))
+            out.write(f'>{name}\n{sequence}\n')
+
+with open(os.path.join(outdir, 'shared_genes.txt'), 'w') as out:
+    out.write('\n'.join(shared) + '\n')
+
 print(f'{len(shared)} loci complete and single-copy in all {len(genomes)} genomes')

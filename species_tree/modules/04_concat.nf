@@ -1,5 +1,4 @@
-// modules/04_concat.nf -- Concatenated supermatrix (AMAS) and partitioned ML tree (IQ-TREE).
-// Included by ../main.nf; results layout: the output block there.
+// Concatenated alignment (AMAS) and its partitioned ML tree (IQ-TREE).
 
 process CONCAT_TREE {
     conda 'bioconda::amas=1.0 bioconda::iqtree=3.1.3'

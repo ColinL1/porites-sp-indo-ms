@@ -1,6 +1,4 @@
-// modules/00_ncbi_download.nf -- genome FASTA of one NCBI accession (genomes listed by accession in genomes.tsv).
-// FASTA-only copy of ../../comparison/modules/ncbi_download.nf (which also needs the GFF3).
-// Included by ../main.nf.
+// Genome FASTA of one NCBI accession.
 
 process NCBI_DOWNLOAD {
     conda 'conda-forge::ncbi-datasets-cli=18.39.0'

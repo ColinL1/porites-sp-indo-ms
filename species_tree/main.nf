@@ -1,14 +1,5 @@
-// BUSCO single-copy phylogeny of the new Porites assembly, two taxon sets (small, large) x
-// two approaches (concatenated ML, ASTRAL-IV) = 4 trees, plus the quartet and tanglegram plots.
-//
+// Species trees of Porites from single-copy BUSCO proteins.
 //   nextflow run main.nf -params-file params/Porites_sp_v1_2.yaml
-// genomes.tsv lists every genome (the new one and the references): name (tip label), an NCBI accession
-// (downloaded) or a fasta, and its taxon sets (small, large). BUSCO runs on every genome.
-//
-// ASTRAL-IV is run unconstrained (no -c: in ASTRAL-IV a tree given with -c is a topology constraint).
-
-// Processes: modules/ (one file per results step); their scripts: bin/. Tools: one pinned container per process
-// (Apptainer); -profile conda uses the same versions as conda packages.
 
 nextflow.enable.dsl = 2
 
@@ -21,66 +12,75 @@ include { GENE_TREES } from './modules/05_gene_trees.nf'
 include { ASTRAL } from './modules/06_astral.nf'
 include { PLOT } from './modules/07_plots.nf'
 
+// Stops with a message if genomes.tsv or the outgroup is not valid.
+def check_genomes(rows, outgroup) {
+    rows.each { r ->
+        if (!(r.name ==~ /[A-Za-z0-9_.]+/)) {
+            error "genomes.tsv: name of letters, digits, '_' and '.' needed (the tip label), got: '${r.name}'"
+        }
+        if (!r.accession == !r.fasta) {
+            error "genomes.tsv: ${r.name}: give either an accession or a fasta"
+        }
+        if (!(r.small in ['yes', 'no'] && r.large in ['yes', 'no'])) {
+            error "genomes.tsv: ${r.name}: small and large must be yes or no"
+        }
+    }
+
+    def names      = rows.collect { r -> r.name }
+    def duplicates = names.findAll { n -> names.count(n) > 1 }.unique()
+    if (duplicates) {
+        error "genomes.tsv: names used twice: ${duplicates.join(', ')}"
+    }
+
+    // an empty --outgroup arrives as true, not as text
+    if (!(outgroup instanceof CharSequence) || !outgroup) {
+        error "outgroup not set: give the name in genomes.tsv to root the trees on (params file or set via --outgroup NAME)"
+    }
+    if (!(outgroup in names)) {
+        error "outgroup ${outgroup} is not a name in genomes.tsv"
+    }
+    ['small', 'large'].each { set ->
+        if (!rows.find { r -> r.name == outgroup && r[set] == 'yes' }) {
+            error "outgroup ${outgroup} is not in the ${set} set of genomes.tsv"
+        }
+    }
+}
+
 workflow {
-
     main:
-        // ---- genomes.tsv: name, accession, fasta, small, large; checked before anything starts
-        def tsv  = file(params.genomes, checkIfExists: true)
-        def rows = tsv.splitCsv(header: true, sep: '\t')
-        def names = rows.collect { r -> r.name }
-        rows.each { r ->
-            if (!(r.name ==~ /[A-Za-z0-9_.]+/)) {
-                error "genomes.tsv: name of letters, digits, '_' and '.' needed (the tip label), got: '${r.name}'"
-            }
-            if (!r.accession == !r.fasta) {
-                error "genomes.tsv: ${r.name}: give either an accession or a fasta"
-            }
-            if (!(r.small in ['yes', 'no'] && r.large in ['yes', 'no'])) {
-                error "genomes.tsv: ${r.name}: small and large must be yes or no"
-            }
-        }
-        def dup = names.findAll { n -> names.count(n) > 1 }.unique()
-        if (dup) {
-            error "genomes.tsv: names used twice: ${dup.join(', ')}"
-        }
-        // a bare --outgroup or --outgroup '' arrives as true, not as text
-        if (!(params.outgroup instanceof CharSequence) || !params.outgroup) {
-            error "outgroup not set: give the name in genomes.tsv to root the trees on (params file or set via --outgroup NAME)"
-        }
-        if (!(params.outgroup in names)) {
-            error "outgroup ${params.outgroup} is not a name in genomes.tsv"
-        }
-        ['small', 'large'].each { set ->
-            if (!rows.find { r -> r.name == params.outgroup && r[set] == 'yes' }) {
-                error "outgroup ${params.outgroup} is not in the ${set} set of genomes.tsv"
-            }
-        }
+    def genomes_tsv = file(params.genomes, checkIfExists: true)
+    def rows        = genomes_tsv.splitCsv(header: true, sep: '\t')
+    check_genomes(rows, params.outgroup)
 
-        // ---- FASTA of every genome: downloaded by accession, or given (path relative to the folder of genomes.tsv)
-        NCBI_DOWNLOAD(channel.fromList(rows.findAll { r -> r.accession }).map { r -> [r.name, r.accession] })
-        def fastas = NCBI_DOWNLOAD.out.mix(channel.fromList(rows.findAll { r -> r.fasta })
-            .map { r -> [r.name, file(tsv.parent.resolve(r.fasta).normalize().toString(), checkIfExists: true)] })
+    // [name, fasta]: downloaded by accession, or a path relative to genomes.tsv
+    def accessions = channel.fromList(rows.findAll { r -> r.accession })
+        .map { r -> [r.name, r.accession] }
+    def local_fastas = channel.fromList(rows.findAll { r -> r.fasta })
+        .map { r -> [r.name, file(genomes_tsv.parent.resolve(r.fasta).normalize().toString(), checkIfExists: true)] }
+    NCBI_DOWNLOAD(accessions)
+    BUSCO(NCBI_DOWNLOAD.out.mix(local_fastas))
 
-        // ---- BUSCO on every genome, then each run into the taxon sets it belongs to
-        BUSCO(fastas)
-        def membership = channel.fromList(rows.collectMany { r ->
-            ['small', 'large'].findAll { set -> r[set] == 'yes' }.collect { set -> [r.name, set] } })
-        def sets = BUSCO.out.combine(membership, by: 0)
-            .map { name, busco, set -> [set, name, busco] }
-            .groupTuple()
+    // [set, names, busco folders]
+    def membership = channel.fromList(rows.collectMany { r ->
+        ['small', 'large'].findAll { set -> r[set] == 'yes' }.collect { set -> [r.name, set] }
+    })
+    def sets = BUSCO.out
+        .combine(membership, by: 0)
+        .map { name, busco, set -> [set, name, busco] }
+        .groupTuple()
 
-        SHARED_LOCI(sets)
-        ALIGN_TRIM(SHARED_LOCI.out.loci)
-        CONCAT_TREE(ALIGN_TRIM.out)
-        GENE_TREES(ALIGN_TRIM.out)
-        ASTRAL(GENE_TREES.out.trees)
-        PLOT(ASTRAL.out.tree.join(CONCAT_TREE.out.tree))
+    SHARED_LOCI(sets)
+    ALIGN_TRIM(SHARED_LOCI.out.loci)
+    CONCAT_TREE(ALIGN_TRIM.out)
+    GENE_TREES(ALIGN_TRIM.out)
+    ASTRAL(GENE_TREES.out.trees)
+    PLOT(ASTRAL.out.tree.join(CONCAT_TREE.out.tree))
 
-    // what is published, by output name; where each output goes: the output block below
+    def params_text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(params))
+    def params_json = channel.value(params_text).collectFile(name: 'params.json')
+
     publish:
-    inputs      = channel.fromPath(params.genomes).collectFile(name: 'genomes.tsv')   // a copy: files outside work/ are not published
-                      .mix(channel.value(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(params)))
-                               .collectFile(name: 'params.json'))
+    inputs      = channel.fromPath(params.genomes).collectFile(name: 'genomes.tsv').mix(params_json)
     busco       = BUSCO.out
     loci        = SHARED_LOCI.out.genes
     alignments  = ALIGN_TRIM.out
@@ -90,10 +90,7 @@ workflow {
     plots       = PLOT.out
 }
 
-// ---------------------------------------------------------------- published results
-// One entry per output of the publish: section above. Paths are relative to outputDir
-// (params.outdir, nextflow.config); a closure gets one channel value and returns its folder.
-// Change a folder here, nowhere else. Files are copied (workflow.output.mode).
+// Folder of each output in the results folder
 output {
     inputs      { path '00_inputs' }
     busco       { path '01_busco' }

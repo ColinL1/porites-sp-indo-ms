@@ -1,5 +1,4 @@
-// modules/03_alignments.nf -- Per-locus alignment (MAFFT) and trimming (trimAl).
-// Included by ../main.nf; results layout: the output block there.
+// Alignment (MAFFT) and trimming (trimAl) of each locus.
 
 process ALIGN_TRIM {
     conda 'conda-forge::mafft=7.526 bioconda::trimal=1.5.1'
