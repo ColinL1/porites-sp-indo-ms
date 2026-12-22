@@ -87,4 +87,4 @@ fig <- (plot_spacer() + p_bars + p_sizes + p_matrix) +
   plot_layout(ncol = 2, widths = c(1, 4.5), heights = c(3, 1.6))
 
 save_fig(fig, prefix, width = 7.5, height = 4.4)
-saveRDS(fig, paste0(prefix, ".rds"))   # for composite.R
+saveRDS(fig, paste0(prefix, ".rds"))   # for comparison_composite.R

@@ -126,6 +126,6 @@ fig <- pA / pB + plot_layout(heights = c(2.2, n_rows * row_h)) +
 
 h <- 2.6 + n_rows * row_h + 1.4
 save_fig(fig, prefix, width = 7.5, height = h)
-saveRDS(list(A = pA, B = pB, n_rows_B = n_rows), paste0(prefix, ".panels.rds"))   # for composite.R
+saveRDS(list(A = pA, B = pB, n_rows_B = n_rows), paste0(prefix, ".panels.rds"))   # for comparison_composite.R
 message(sprintf("%d significant terms (%d unique); %d shown in B (depth >= %d)",
                 nrow(go), n_distinct(go$GO), n_rows, min_depth))

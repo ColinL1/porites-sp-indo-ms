@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Assembly and annotation statistics from funannotate compare (stats/genome.stats.summary.csv),
 # Porites genomes only, the new assembly first. A table, not a figure: few numbers in different units.
-#   <prefix>_table.tsv   raw values (metric x genome), read by composite.R
+#   <prefix>_table.tsv   raw values (metric x genome), read by comparison_composite.R
 #   <prefix>_table.md    display version for the manuscript: formatted numbers, *italic* species names, group
 #                        rows "Assembly" / "Gene annotation" (| **Section** | | ...) with their metrics
 #                        indented below them ("&nbsp;&nbsp;" prefix)
@@ -78,7 +78,7 @@ for (sec in unique(metrics$section)) {
 }
 writeLines(md, paste0(prefix, "_table.md"))
 
-## transposed version, as in the composite table panel (composite.R): genomes as rows, five metrics as columns
+## transposed version, as in the composite table panel (comparison_composite.R): genomes as rows, five metrics as columns
 tcols <- c("Assembly size (Mb)" = "Assembly (Mb)", "Scaffold N50 (Mb)" = "N50 (Mb)", "Protein-coding genes" = "Genes",
            "Proteins with an ortholog" = "Proteins w/ ortholog",
            "Proteins without an ortholog" = "Proteins w/o ortholog")
