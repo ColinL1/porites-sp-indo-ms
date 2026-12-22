@@ -122,7 +122,7 @@ notes/
 # ---- manuscript supplement (built outside the pipelines) ----
 supplement_ms/
 
-# ---- plots/: only the scripts are tracked (outputs are rebuilt by run_all.sh / make_composites.R) ----
+# ---- plots/: only the scripts are tracked (outputs are rebuilt with the README commands and make_composites.R) ----
 # "<x>/plots/*" ignores the folder's contents, not the folder, so the !scripts/ exception can apply
 !genome-assembly-annotation/plots/
 genome-assembly-annotation/plots/*
@@ -139,10 +139,12 @@ shared/plots/*
 Rplots.pdf
 */Binac2-t/
 
+# ---- fonts: PP Mori may not be redistributed (see the README) ----
+shared/fonts/
+
 # ---- hellberg_analysis: papers, session helpers ----
 hellberg_analysis/*.pdf
-restart.claude.sh
-.claude/
+other
 
 # ---- Word tables for the manuscript: not tracked yet (the dedicated table scripts and their output) ----
 *.docx

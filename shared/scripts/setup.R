@@ -1,4 +1,4 @@
-# setup.R: customisation and shared functions for the funannotate compare plots.
+# setup.R: customisation and shared functions of all figure scripts.
 # Sourced at the top of every plot script; change names, colours and genome order here, nowhere else.
 # env: conda env r_env_DESeq2
 suppressPackageStartupMessages({
@@ -64,11 +64,22 @@ col_evidence <- c(full = "#1b56a0", partial = "#5596e0", none = "#cfe0f6")
 col_omark <- c(Single = "#1b56a0", Duplicated = "#5596e0", Missing = "#cfe0f6",
                Consistent = "#1b56a0", Inconsistent = "#eda100", Contamination = "#e34948", Unknown = col_other)
 
-# font of all figure text (PNG and PDF alike): a family fontconfig finds (`fc-list : family`), or one whose
-# files are in fig_font_dir (registered for the session; needs Regular, Italic, Bold/SemiBold files).
-# Arimo has the metrics of Helvetica/Arial. Example: fig_font <- "PP Mori"; fig_font_dir <- "~/fonts/PP_Mori"
+# font of all figure text (PNG and PDF alike): PP Mori, from shared/fonts/PP_Mori/ or installed on the system;
+# without it, Arimo (free, the metrics of Helvetica/Arial). PP Mori may not be redistributed, so it is not in this
+# repository: how to get it is in the README ("Figure font"). The folder needs the Regular, RegularItalic, SemiBold
+# (or Bold) and SemiBoldItalic (or BoldItalic) files, .otf or .ttf.
+setup_dir <- Filter(Negate(is.null), lapply(rev(sys.frames()), function(f) f$ofile))   # this file, when sourced
+setup_dir <- if (length(setup_dir)) dirname(normalizePath(setup_dir[[1]])) else "shared/scripts"
 fig_font     <- "PP Mori"
-fig_font_dir <- "/home/colinl/Proj/ID-MetaGvClimate/PP_Mori"
+fig_font_dir <- file.path(setup_dir, "..", "fonts", "PP_Mori")
+if (length(list.files(fig_font_dir, pattern = "-Regular\\.(otf|ttf)$", ignore.case = TRUE)) == 0) {
+  fig_font_dir <- NULL
+  if (!fig_font %in% systemfonts::system_fonts()$family) {
+    fig_font <- "Arimo"
+    message("PP Mori not found (shared/fonts/PP_Mori/): figures use Arimo",
+            if (!fig_font %in% systemfonts::system_fonts()$family) ", which is not installed either: system default font")
+  }
+}
 
 ## ================================================================ functions
 
