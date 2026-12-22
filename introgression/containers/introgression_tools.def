@@ -1,6 +1,4 @@
-# Tools without a BioContainers image, pinned to the versions of the canu_lut_rag run
-# (the `introgress` conda env and the checkouts in assembly/Introgression/scripts/), plus the
-# Python packages of nf/bin/, plus minimap2 / samtools / bcftools / htslib for the steps that
+# Tools without a BioContainers image, at pinned versions, plus the Python packages of ../bin/, plus minimap2 / samtools / bcftools / htslib for the steps that
 # pipe them together (no BioContainers image combines these versions).
 #
 #   apptainer build --fakeroot ~/SINGULARITY_CACHE/introgression_tools_1.0.sif introgression_tools.def
@@ -29,7 +27,7 @@ From: mambaorg/micromamba:1.5.8
     cp Build/Dsuite /opt/conda/bin/
     cd /opt/src
     git clone https://github.com/simonhmartin/twisst.git && (cd twisst && git checkout a5e10034f14c7bb027a2760a5804446cc7f39f76)
-    # the one local change of the canu run's checkout: np.NaN was removed in NumPy 2
+    # one local change: np.NaN was removed in NumPy 2
     sed -i 's/else np.NaN$/else np.nan/' twisst/twisst.py
     grep -q 'else np.nan$' twisst/twisst.py
     git clone https://github.com/simonhmartin/genomics_general.git && (cd genomics_general && git checkout 39243440565d138f3eedd1f99b62916254706f71)

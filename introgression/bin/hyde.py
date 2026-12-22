@@ -4,8 +4,8 @@ HyDe hybridization test, target as the putative hybrid of the parent1 and parent
 
 DNA matrix from the panel VCF (heterozygous target sites as IUPAC codes). Sites kept where the
 target and every parent2-species sample are called, >= 2 parent1-species samples are called
-(all of them if fewer than 2) and >= 1 sample of an outgroup species is called; thinned to
-<= 200,000 sites. run_hyde.py is then run once per non-parent species as the outgroup.
+(all of them if fewer than 2) and >= 1 sample of an outgroup species is called; thinned
+to every n-th site, n = sites // 200,000 (so 200,000 to 400,000 sites when more are available). run_hyde.py is then run once per non-parent species as the outgroup.
 Outputs (outdir): seqs.txt, map.txt, hyde_<species>-out.txt / -out-filtered.txt, hyde_summary.tsv
 """
 import argparse, os, subprocess, sys
