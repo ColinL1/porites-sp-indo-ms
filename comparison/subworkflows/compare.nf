@@ -1,10 +1,4 @@
-// ============================================================
-// compare.nf
-// funannotate compare over the funannotate GenBank files of all genomes.
-// ProteinOrtho runs with synteny by default (params.compare_synteny), inside funannotate compare. With
-// compare_synteny = false the pipeline makes the table without -synteny (PROTEINORTHO_NOSYNTENY) and hands
-// it to compare; params.compare_proteinortho supplies a ready-made table instead.
-// ============================================================
+// ProteinOrtho and funannotate compare over the GenBank files of all genomes.
 
 nextflow.enable.dsl = 2
 
@@ -24,7 +18,7 @@ workflow COMPARE {
             po_tsv = channel.value(file(params.compare_proteinortho, checkIfExists: true))
         }
         else if (params.compare_synteny.toString().toBoolean()) {
-            po_tsv = channel.value(no_file)      // compare runs proteinortho -synteny itself
+            po_tsv = channel.value(no_file)
         }
         else {
             PROTEINORTHO_NOSYNTENY(sorted_gbks)

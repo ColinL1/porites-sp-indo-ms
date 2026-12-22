@@ -1,9 +1,4 @@
-// ============================================================
-// ncbi_download.nf
-// Genome FASTA + GFF3 of one NCBI accession (only for genomes listed by accession).
-// Genomes given as fasta + gff paths in the params file skip this step, which is also
-// the way around compute nodes without internet access.
-// ============================================================
+// Genome FASTA and GFF3 of one NCBI accession.
 
 nextflow.enable.dsl = 2
 

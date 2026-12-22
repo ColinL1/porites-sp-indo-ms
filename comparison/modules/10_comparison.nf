@@ -1,19 +1,8 @@
-// ============================================================
-// 10_comparison.nf
-// Processes of the Porites comparative analysis (main.nf): reduce an annotated genome to bare
-// gene models for re-annotation with the functional annotation (08_functional_annotation.nf),
-// and run `funannotate compare`. Every process takes the genome name (sp) as an input, so all
-// genomes run in one Nextflow run. Resources: process_resources.config.
-// ============================================================
+// Gene models for the annotation, and the comparison of all genomes.
 
 nextflow.enable.dsl = 2
 
-// ============================================================
-// Process: PREP_REF_ANNOTATION
-// Genome FASTA/GFF3 -> the inputs funannotate annotate expects: sequence names of at most
-// 16 characters and a GFF3 holding only gene models (see bin/ncbi_ref_prep.pl).
-// Isoforms are kept as delivered. Used for every genome, the new one included.
-// ============================================================
+// Genome with sequence names of at most 16 characters, and a GFF3 with gene models only.
 process PREP_REF_ANNOTATION {
     tag   "${sp}"
 
@@ -59,14 +48,7 @@ process PREP_REF_ANNOTATION {
     """
 }
 
-// ============================================================
-// Process: DROP_UNTRANSLATABLE
-// Remove mRNAs whose CDS does not translate cleanly from the genome (in-frame
-// stop). RefSeq has a few hundred: models whose protein NCBI corrected relative
-// to the assembly, and selenoproteins. gffread writes those stops as '.', which
-// Phobius rejects outright, and funannotate would translate them the same way.
-// Genes left without any transcript are removed with them.
-// ============================================================
+// Gene models without the mRNAs that have an in-frame stop, and without the genes this leaves empty.
 process DROP_UNTRANSLATABLE {
     tag   "${sp}"
 
@@ -124,14 +106,7 @@ process DROP_UNTRANSLATABLE {
     """
 }
 
-// ============================================================
-// Process: FUNANNOTATE_GENE_IDS
-// Reshape gene IDs for `funannotate annotate`, which silently drops every Pfam/InterPro/eggNOG/GO
-// annotation ("adding 0 valid annotations") when the gene ID does not fit the base it derives from
-// each protein header "<transcript> <gene>", and give gene IDs the genome name as prefix so they are
-// unique across genomes (funannotate compare pools by ID). Rules and the two ID styles handled (NCBI
-// "rna-...", funannotate "g1.t2"): bin/funannotate_gene_ids.sh. Transcript IDs are left alone.
-// ============================================================
+// Gene IDs that funannotate annotate can match to its annotations. Transcript IDs stay as they are.
 process FUNANNOTATE_GENE_IDS {
     tag   "${sp}"
 
@@ -155,13 +130,7 @@ process FUNANNOTATE_GENE_IDS {
     """
 }
 
-// ============================================================
-// Process: PROTEINORTHO_NOSYNTENY
-// The ProteinOrtho table for `funannotate compare` without -synteny (compare itself always adds it,
-// and that step did not finish on fragmented assemblies, see FUNANNOTATE_COMPARE). Protein files
-// are written by compare's own code (bin/gbk_to_proteinortho.py), then proteinortho runs with the
-// call compare makes minus -synteny. The table goes back to compare with --proteinortho.
-// ============================================================
+// ProteinOrtho without -synteny, on the protein files funannotate compare would use.
 process PROTEINORTHO_NOSYNTENY {
     tag   "proteinortho"
 
@@ -169,7 +138,7 @@ process PROTEINORTHO_NOSYNTENY {
     container 'quay.io/biocontainers/funannotate:1.8.17--pyhdfd78af_5'
 
     input:
-    path gbks   // sorted GenBank files, the order compare gets them in
+    path gbks   // sorted, as for FUNANNOTATE_COMPARE
 
     output:
     path "protortho_input/funannotate.proteinortho.tsv", emit: tsv
@@ -205,11 +174,7 @@ process PROTEINORTHO_NOSYNTENY {
     """
 }
 
-// ============================================================
-// Process: FUNANNOTATE_COMPARE
-// Comparative genomics across funannotate-annotated genomes (GenBank files
-// written by `funannotate annotate`).
-// ============================================================
+// funannotate compare over the GenBank files of all genomes.
 process FUNANNOTATE_COMPARE {
     tag   "funannotate_compare"
 
@@ -218,23 +183,17 @@ process FUNANNOTATE_COMPARE {
 
     input:
     path gbks
-    path funannotate_db   // configured funannotate database (funannotate setup)
-    path proteinortho_tsv // precomputed ProteinOrtho table, or a NO_ placeholder
+    path funannotate_db
+    path proteinortho_tsv   // ProteinOrtho table, or a NO_ placeholder
 
     output:
     path "funannotate_compare", emit: compare_dir
     path "versions.yml",        emit: versions
 
     script:
-    // Without a table, compare runs `proteinortho -synteny` itself (params.compare_synteny). On
-    // fragmented assemblies that synteny (FFAdj-MCS) step did not finish: after 2.5 h only the
-    // 3 pairs involving the chromosome-level P. lutea were done, one job had found 190 million
-    // candidate runs and the 12 jobs held 340 GB. A table made without -synteny can be handed in
-    // instead (params.compare_proteinortho).
+    // without a table, compare runs proteinortho -synteny itself
     def po_arg = proteinortho_tsv.name.startsWith('NO_') ? '' : "--proteinortho ${proteinortho_tsv}"
-    // --ml_method raxml: the image ships RAxML but not IQ-TREE (compare's default).
-    // No --run_dnds: codeml is not in the image either.
-    // No --outgroup: FUNANNOTATE_DB/outgroups only holds fungal BUSCO sets.
+    // --ml_method raxml: the image has RAxML, not IQ-TREE
     """
     export FUNANNOTATE_DB=\$(readlink -f ${funannotate_db})
 

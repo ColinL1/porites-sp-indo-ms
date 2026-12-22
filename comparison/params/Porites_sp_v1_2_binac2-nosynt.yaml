@@ -1,8 +1,6 @@
-# BinAC 2. Launch from the copy of comparison/ on BinAC 2; every path below is relative to that directory,
-# so put (or link) the data there:
-#   inputs/   release_curation/Porites_sp_v1.2/{genome,annotation} of the new genome
-#   db/       funannotate_DB, eggnog_DB, phobius, interproscan-5.73-104.0/data (as in GenomeMaker's binac2 setup)
-#   nextflow run main.nf -profile binac2 -params-file params/Porites_sp_v1_2_binac2-nosynt.yaml
+# Porites sp. Indonesia, assembly release v1.2, on BinAC 2. Paths are relative to comparison/:
+#   inputs/   genome and gene models of the new assembly
+#   db/       funannotate, eggNOG, Phobius and InterProScan databases
 genomes:
   - name: Porites_sp_indonesia
     fasta: inputs/Porites_sp._Indonesia_ID_GA_Por_15.scaffolds.fa
@@ -18,8 +16,6 @@ eggnog_db: db/eggnog_DB
 phobius_dir: db/phobius
 interproscan_data: db/interproscan-5.73-104.0/data
 
-funannotate_force: true      # 5 short simple-repeat scaffolds use 3 bases (no genes on them); as in GenomeMaker porites_binac2.config
-compare_synteny: false       # ProteinOrtho without -synteny: the run used in the manuscript
-# project: <BinAC 2 account>   (sbatch -A; unset = -p compute)
-# apptainer_cache_dir: /pfs/10/project/apptainer_cache/<user>   (default in nextflow.config)
+funannotate_force: true
+compare_synteny: false
 outdir: results/Porites_sp_v1_2-no-synt

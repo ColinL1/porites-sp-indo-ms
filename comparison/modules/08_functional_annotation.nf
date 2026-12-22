@@ -1,18 +1,8 @@
-// ============================================================
-// 08_functional_annotation.nf
-// Functional annotation of one genome: Phobius, InterProScan, eggNOG-mapper, funannotate annotate.
-// Copied from GenomeMaker/modules/08_functional_annotation.nf; the genome name (sp) is a process
-// input instead of the global params.species_name, so several genomes run in one Nextflow run.
-// ============================================================
+// Functional annotation of one genome.
 
 nextflow.enable.dsl = 2
 
-// ============================================================
-// Process: PHOBIUS_RUN
-// Signal peptide and transmembrane topology prediction. Licence-restricted: the licensed
-// directory is staged as a path input into a stock perl image (phobius.pl locates its files
-// via FindBin, so the whole directory is staged).
-// ============================================================
+// Signal peptides and transmembrane segments with Phobius. The licensed folder is a path input.
 process PHOBIUS_RUN {
     tag   "${sp}"
 
@@ -66,27 +56,18 @@ process PHOBIUS_RUN {
     """
 }
 
-// ============================================================
-// Process: INTERPROSCAN
-// InterProScan run directly (funannotate's `-m docker` cannot work under Apptainer).
-// The analysis data always comes from the host. Container mode (default): the data must match
-// params.interproscan_container's release. Local mode: params.interproscan_dir points at a
-// site install.
-// ============================================================
+// Protein domains with InterProScan, from the container with its data on the host, or from a local install.
 process INTERPROSCAN {
     tag   "${sp}"
 
-    // The bind source is made absolute: relative to the task dir (where Apptainer resolves it) a launch-relative
-    // path from the params file does not exist.
-    // No conda directive: bioconda stops at 5.59_91.0 and InterProScan refuses to run on data of another
-    // release. It has only ever run from the container (5.73-104.0); under -profile conda it needs a
-    // local 5.73 install (params.interproscan_dir), otherwise the step is skipped (annotate_ref.nf).
+    // The release of the data must match the software. There is no conda package of release 5.73: the conda profile
+    // needs a local install (params.interproscan_dir).
     container "${params.interproscan_dir ? '' : params.interproscan_container}"
     containerOptions "${params.interproscan_dir ? '' : "-B ${file(params.interproscan_data).toAbsolutePath()}:/opt/interproscan/data"}"
 
     input:
     tuple val(sp), path(proteins)
-    path ipr_dir     // local install, or the data dir in container mode
+    path ipr_dir     // local install, or the data folder with the container
 
     output:
     tuple val(sp), path("iprscan.xml"), emit: iprscan_xml
@@ -139,10 +120,7 @@ process INTERPROSCAN {
     """
 }
 
-// ============================================================
-// Process: EGGNOG_MAPPER
-// eggNOG-mapper: orthology and GO annotations
-// ============================================================
+// Orthology and GO terms with eggNOG-mapper.
 process EGGNOG_MAPPER {
     tag   "${sp}"
 
@@ -186,10 +164,7 @@ process EGGNOG_MAPPER {
     """
 }
 
-// ============================================================
-// Process: FUNANNOTATE_ANNOTATE
-// Final functional annotation synthesis; writes final_anno/annotate_results/<sp>.gbk
-// ============================================================
+// Functional annotation with funannotate annotate.
 process FUNANNOTATE_ANNOTATE {
     tag   "${sp}"
 
@@ -207,10 +182,10 @@ process FUNANNOTATE_ANNOTATE {
     path "versions.yml", emit: versions
 
     script:
-    // InterProScan and Phobius are optional (NO_ placeholder file when skipped)
+    // a skipped InterProScan or Phobius gives a NO_ placeholder file
     def ipr_arg = (iprscan_xml     && !iprscan_xml.baseName.startsWith('NO_'))     ? "--iprscan ${iprscan_xml}"     : ""
     def pho_arg = (phobius_results && !phobius_results.baseName.startsWith('NO_')) ? "--phobius ${phobius_results}" : ""
-    // --force: keep scaffolds using fewer than 4 bases, which funannotate otherwise refuses
+    // --force: keep scaffolds that use fewer than 4 different bases
     def force_arg = params.funannotate_force.toString().toBoolean() ? '--force' : ''
     """
     export FUNANNOTATE_DB=\$(readlink -f ${funannotate_db})

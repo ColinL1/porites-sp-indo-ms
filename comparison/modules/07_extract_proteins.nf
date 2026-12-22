@@ -1,10 +1,4 @@
-// ============================================================
-// 07_extract_proteins.nf
-// Protein FASTA from a gene-model GFF3 (input of the functional annotation).
-// Copied from GenomeMaker/modules/07_structural_annotation.nf (EXTRACT_PROTEINS), with the
-// genome name as a process input instead of the global params.species_name, so that
-// several genomes can be annotated in one run.
-// ============================================================
+// Protein FASTA from the gene models of one genome.
 
 nextflow.enable.dsl = 2
 

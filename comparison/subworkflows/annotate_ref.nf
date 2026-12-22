@@ -1,11 +1,4 @@
-// ============================================================
-// annotate_ref.nf
-// Every genome (the new one and the NCBI references alike) is reduced to bare gene models and
-// re-annotated with the same functional evidence, so that funannotate compare sees comparable
-// annotations:
-//   prep (names <= 16 chars, gene models only) -> drop untranslatable mRNAs -> proteins
-//   -> funannotate-safe gene IDs -> eggNOG-mapper (+ InterProScan, Phobius) -> funannotate annotate
-// ============================================================
+// Gene models, proteins and functional annotation of every genome.
 
 nextflow.enable.dsl = 2
 
@@ -21,28 +14,27 @@ workflow ANNOTATE_REF {
         eggnog_db       // value channel
 
     main:
-        // distinct placeholder names: one shared NO_FILE causes an input file name collision
+        // placeholders of the optional steps
         def no_ipr = file("${projectDir}/assets/NO_IPRSCAN.xml", checkIfExists: true)
         def no_pho = file("${projectDir}/assets/NO_PHOBIUS.txt", checkIfExists: true)
 
         PREP_REF_ANNOTATION(genomes)
 
-        // drop_untranslatable: false only to resume an annotation made before this step existed
         def models = PREP_REF_ANNOTATION.out.gff3
         if (params.drop_untranslatable.toString().toBoolean()) {
             DROP_UNTRANSLATABLE(PREP_REF_ANNOTATION.out.gff3.join(PREP_REF_ANNOTATION.out.assembly))
             models = DROP_UNTRANSLATABLE.out.gff3
         }
         EXTRACT_PROTEINS(models.join(PREP_REF_ANNOTATION.out.assembly))
-        // gene IDs only; transcript IDs (and so the proteins above) are unchanged
         FUNANNOTATE_GENE_IDS(models)
 
         EGGNOG_MAPPER(EXTRACT_PROTEINS.out.proteins_faa, eggnog_db)
 
-        // --- optional: InterProScan (local install, or container + matching data) ---
+        // InterProScan: local install, or container and data
         def ipr_ch = EXTRACT_PROTEINS.out.proteins_faa.map { sp, _p -> tuple(sp, no_ipr) }
         def ipr_local     = params.interproscan_dir && file("${params.interproscan_dir}/interproscan.sh").exists()
-        def ipr_container = !params.interproscan_dir && params.interproscan_data && file(params.interproscan_data).exists()
+        def ipr_container = !params.interproscan_dir && params.interproscan_data &&
+            file(params.interproscan_data).exists()
         if (ipr_local || ipr_container) {
             INTERPROSCAN(
                 EXTRACT_PROTEINS.out.proteins_faa,
@@ -50,11 +42,10 @@ workflow ANNOTATE_REF {
             )
             ipr_ch = INTERPROSCAN.out.iprscan_xml
         } else {
-            log.warn "InterProScan SKIPPED (interproscan_dir=${params.interproscan_dir}, interproscan_data=${params.interproscan_data}) -- " +
-                     "the annotations carry NO InterPro domain assignments and none of the GO terms derived from them"
+            log.warn "InterProScan skipped: interproscan_dir and interproscan_data are not set or do not exist. " +
+                     "The annotations have no InterPro domains and none of their GO terms."
         }
 
-        // --- optional: Phobius ---
         def pho_ch = EXTRACT_PROTEINS.out.proteins_faa.map { sp, _p -> tuple(sp, no_pho) }
         if (params.run_phobius.toString().toBoolean()) {
             PHOBIUS_RUN(
@@ -63,7 +54,7 @@ workflow ANNOTATE_REF {
             )
             pho_ch = PHOBIUS_RUN.out.phobius_results
         } else {
-            log.warn "Phobius SKIPPED (run_phobius=false) -- no signal-peptide or transmembrane predictions"
+            log.warn "Phobius skipped (run_phobius = false): no signal peptides or transmembrane segments."
         }
 
         FUNANNOTATE_ANNOTATE(
