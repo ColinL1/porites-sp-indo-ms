@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
-# busco_stage.sh: BUSCO on an assembly stage the pipeline did not assess (e.g. the RagTag scaffolds before gap
-# filling), with the command and container of GenomeMaker's BUSCO process (modules/02_multi_assembler.nf:
-# quay.io/biocontainers/busco:6.1.0--pyhdfd78af_1, genome mode, offline lineage dataset).
-# usage: busco_stage.sh assembly.fasta busco_db_dir lineage name out_dir [threads]
-# writes out_dir/<name>.<lineage>.short_summary.txt (and .json, full_table.tsv), as the pipeline names them
+# BUSCO 6.1.0 on an assembly, in genome mode with an offline lineage dataset.
+# usage: busco_stage.sh <assembly.fasta> <BUSCO database folder> <lineage> <name> <out folder> [threads, default 32]
+# env: singularity
 set -euo pipefail
-ASM=$(readlink -f "$1"); DB=$(readlink -f "$2"); LIN=$3; NAME=$4; OUT=$5; T=${6:-32}
-IMG=${BUSCO_IMG:-$HOME/SINGULARITY_CACHE/quay.io-biocontainers-busco-6.1.0--pyhdfd78af_1.img}
-mkdir -p "$OUT"; OUT=$(readlink -f "$OUT"); W="$OUT/busco_work_$NAME"; mkdir -p "$W"
-singularity exec --containall --home "$W:$W" --pwd "$W" -B "$W" -B "$(dirname "$ASM")" -B "$DB" "$IMG" \
-  busco -i "$ASM" -m geno -l "$LIN" -c "$T" -o busco_output --offline --download_path "$DB" -f
-cp "$W/busco_output/run_$LIN/full_table.tsv" "$OUT/$NAME.$LIN.full_table.tsv"
-cp "$W/busco_output/short_summary.specific.$LIN.busco_output.txt" "$OUT/$NAME.$LIN.short_summary.txt"
-cp "$W/busco_output/short_summary.specific.$LIN.busco_output.json" "$OUT/$NAME.$LIN.short_summary.json"
-grep -m1 'C:' "$OUT/$NAME.$LIN.short_summary.txt"
+
+assembly=$(readlink -f "$1")
+database=$(readlink -f "$2")
+lineage=$3
+name=$4
+outdir=$5
+threads=${6:-32}
+image=${BUSCO_IMG:-$HOME/SINGULARITY_CACHE/quay.io-biocontainers-busco-6.1.0--pyhdfd78af_1.img}
+
+mkdir -p "$outdir"
+outdir=$(readlink -f "$outdir")
+rundir="$outdir/busco_work_$name"
+mkdir -p "$rundir"
+
+singularity exec --containall --home "$rundir:$rundir" --pwd "$rundir" \
+    -B "$rundir" -B "$(dirname "$assembly")" -B "$database" "$image" \
+    busco -i "$assembly" -m geno -l "$lineage" -c "$threads" -o busco_output --offline --download_path "$database" -f
+
+results="$rundir/busco_output"
+prefix="$outdir/$name.$lineage"
+cp "$results/run_$lineage/full_table.tsv" "$prefix.full_table.tsv"
+cp "$results/short_summary.specific.$lineage.busco_output.txt" "$prefix.short_summary.txt"
+cp "$results/short_summary.specific.$lineage.busco_output.json" "$prefix.short_summary.json"
+grep -m1 'C:' "$prefix.short_summary.txt"

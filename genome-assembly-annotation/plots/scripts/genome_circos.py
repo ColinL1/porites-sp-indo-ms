@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Circular overview of the assembly: gene, RNA, repeat and GC density in windows, near-identical gene copies.
+"""Circular overview of the assembly.
 
-usage: genome_circos.py style.json scaffolds.fa annotation.gff3 repeats.gff3 n_chrom out_prefix
-                        [--window BP] [--unplaced] [--links possible_haplotigs.tsv]
-writes out_prefix.png (300 dpi), out_prefix.pdf and out_prefix.tsv (values per window)
+Sectors: the chromosome-scale scaffolds; with --unplaced all other scaffolds joined in one sector "U".
+Tracks, outside to inside, in windows: position, protein-coding genes, tRNA/ncRNA/rRNA, repeat coverage (each base
+counted once), GC content (windows with more than 10% ACGT). With --links the gene pairs of a table in the centre.
 
-Sectors: scaffold_1..n_chrom; with --unplaced, all other scaffolds concatenated (in file order) into one
-sector "U". Tracks, outside to inside: Mb ticks, protein-coding genes per window (heatmap), tRNA/ncRNA/rRNA
-positions, repeat coverage (classified and unclassified families, each base counted once), GC content (N
-excluded; windows with < 10% ACGT skipped). --links draws the gene pairs of the release's
-possible_haplotigs.tsv (a gene and its near-identical copy on a chromosome-scale scaffold) in the centre.
-Colours and font: setup.R via style.json.
-env: conda env VTK2026_Annotate (pyCirclize 1.10.1, matplotlib 3.10.8)
+Outputs: <out prefix>.png, .pdf, and .tsv with the values per window
+env: VTK2026_Annotate
 """
 import argparse
 import os
@@ -19,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fig_style as fs  # noqa: E402
+import fig_style  # noqa: E402
 from matplotlib.cm import ScalarMappable  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap, Normalize  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
@@ -27,194 +22,218 @@ from matplotlib.patches import Patch  # noqa: E402
 import numpy as np  # noqa: E402
 from pycirclize import Circos  # noqa: E402
 
-ap = argparse.ArgumentParser()
-ap.add_argument('style'); ap.add_argument('fasta'); ap.add_argument('gff'); ap.add_argument('rep_gff')
-ap.add_argument('n_chrom', type=int); ap.add_argument('out')
-ap.add_argument('--window', type=int, default=1_000_000)
-ap.add_argument('--unplaced', action='store_true')
-ap.add_argument('--links')
-a = ap.parse_args()
-S = fs.load(a.style)
-C = S['col']
-W = a.window
-chroms = [f'scaffold_{i}' for i in range(1, a.n_chrom + 1)]
+UNPLACED = 'U'
+RNA_TYPES = ('tRNA', 'ncRNA', 'rRNA')
+LINK_LABELS = {'unplaced': 'Gene copies, unplaced scaffold and chromosome',
+               'between': 'Gene copies, two chromosomes',
+               'within': 'Gene copies, same chromosome'}
 
-# sequences; with --unplaced, every other scaffold is placed at an offset inside sector "U"
-seqs, offset, ublocks = {}, {}, []
-name, buf, upos = None, [], 0
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument('style', help='style.json of style_json.R')
+parser.add_argument('fasta', help='scaffolds')
+parser.add_argument('gff', help='gene annotation')
+parser.add_argument('repeat_gff', help='repeats')
+parser.add_argument('n_chrom', type=int, help='number of chromosome-scale scaffolds: scaffold_1 to scaffold_<n>')
+parser.add_argument('prefix', help='out prefix')
+parser.add_argument('--window', type=int, default=1_000_000, help='bp')
+parser.add_argument('--unplaced', action='store_true')
+parser.add_argument('--links', help='possible_haplotigs.tsv of the release: pairs of near-identical genes')
+args = parser.parse_args()
 
-
-def flush():
-    global upos
-    if name is None:
-        return
-    s = ''.join(buf).upper()
-    if name in chroms:
-        seqs[name], offset[name] = s, (name, 0)
-    elif a.unplaced:
-        offset[name] = ('U', upos)
-        ublocks.append(s)
-        upos += len(s)
+colours = fig_style.load(args.style)['col']
+window = args.window
+chromosomes = [f'scaffold_{i}' for i in range(1, args.n_chrom + 1)]
 
 
-for line in open(a.fasta):
-    if line.startswith('>'):
-        flush()
-        name, buf = line[1:].split()[0], []
-    else:
-        buf.append(line.strip())
-flush()
-sectors = list(chroms)
-if a.unplaced:
-    seqs['U'] = ''.join(ublocks)
-    sectors.append('U')
-size = {c: len(seqs[c]) for c in sectors}
-n_unplaced = len(ublocks)
+# ---- sequences of the sectors
+
+def read_fasta(path):
+    name, parts = None, []
+    with open(path) as fh:
+        for line in fh:
+            if line.startswith('>'):
+                if name is not None:
+                    yield name, ''.join(parts).upper()
+                name, parts = line[1:].split()[0], []
+            else:
+                parts.append(line.strip())
+    yield name, ''.join(parts).upper()
 
 
-def where(scaf, pos):
-    """(sector, coordinate) of a position on any scaffold, or None"""
-    if scaf not in offset:
-        return None
-    sec, off = offset[scaf]
-    return sec, off + pos
+sequences = {}      # sector -> sequence
+sector_of = {}      # scaffold -> (sector, offset in the sector)
+unplaced = []
+unplaced_length = 0
+for scaffold, seq in read_fasta(args.fasta):
+    if scaffold in chromosomes:
+        sequences[scaffold] = seq
+        sector_of[scaffold] = (scaffold, 0)
+    elif args.unplaced:
+        sector_of[scaffold] = (UNPLACED, unplaced_length)
+        unplaced.append(seq)
+        unplaced_length += len(seq)
+if args.unplaced:
+    sequences[UNPLACED] = ''.join(unplaced)
+
+sectors = chromosomes + ([UNPLACED] if args.unplaced else [])
+sizes = {sector: len(sequences[sector]) for sector in sectors}
+starts = {sector: np.arange(0, sizes[sector], window) for sector in sectors}   # window starts
 
 
-def bins(c):
-    return np.arange(0, size[c], W)
+def locate(scaffold, position):
+    """Sector and coordinate of a position on a scaffold."""
+    sector, offset = sector_of[scaffold]
+    return sector, offset + position
 
 
-gc = {}
-for c in sectors:
-    s, v = seqs[c], []
-    for x in bins(c):
-        w = s[x:x + W]
-        acgt = len(w) - w.count('N')
-        v.append((w.count('G') + w.count('C')) / acgt if acgt > W / 10 else np.nan)
-    gc[c] = np.array(v)
-
-gene_pos, mrna_parent, rna_pts = {}, set(), []
-for line in open(a.gff):
-    if line.startswith('#'):
-        continue
-    f = line.rstrip('\n').split('\t')
-    if len(f) < 9:
-        continue
-    p = where(f[0], (int(f[3]) + int(f[4])) // 2)
-    if p is None:
-        continue
-    if f[2] == 'gene':
-        gene_pos[re.search(r'ID=([^;]+)', f[8]).group(1)] = p
-    elif f[2] == 'mRNA':
-        mrna_parent.add(re.search(r'Parent=([^;]+)', f[8]).group(1))
-    elif f[2] in ('tRNA', 'ncRNA', 'rRNA'):
-        rna_pts.append((p[0], p[1], f[2]))
-genes = {c: np.zeros(len(bins(c))) for c in sectors}
-for g in mrna_parent:
-    if g in gene_pos:
-        c, x = gene_pos[g]
-        genes[c][min(x // W, len(genes[c]) - 1)] += 1
-
-known = {c: np.zeros(size[c] + 1, dtype=np.int8) for c in sectors}
-unk = {c: np.zeros(size[c] + 1, dtype=np.int8) for c in sectors}
-for line in open(a.rep_gff):
-    if line.startswith('#'):
-        continue
-    f = line.split('\t')
-    if len(f) < 9:
-        continue
-    p = where(f[0], int(f[3]) - 1)
-    if p is None:
-        continue
-    arr = unk if 'Class=Unknown' in f[8] else known
-    arr[p[0]][p[1]:p[1] + int(f[4]) - int(f[3]) + 1] = 1
-cov_k, cov_u = {}, {}
-for c in sectors:
-    k, u = known[c], unk[c] & (1 - known[c])      # each base once, classified first
-    cov_k[c] = np.array([k[x:x + W].mean() for x in bins(c)])
-    cov_u[c] = np.array([u[x:x + W].mean() for x in bins(c)])
-
-links = []
-if a.links:
-    for line in open(a.links):
-        f = line.rstrip('\n').split('\t')
-        if f[0] == 'gene' or len(f) < 2 or not f[1]:
-            continue
-        if f[0] in gene_pos and f[1] in gene_pos:
-            links.append((gene_pos[f[0]], gene_pos[f[1]]))
-
-gmax = max(v.max() for v in genes.values())
-gc_lo = np.nanmin([np.nanmin(v) for v in gc.values()])
-gc_hi = np.nanmax([np.nanmax(v) for v in gc.values()])
-LINK_COL = {'U': C['link']['unplaced'], 'other': C['link']['between'], 'same': C['link']['within']}
-RNA_COL = C['genome_rna']
-cmap = LinearSegmentedColormap.from_list('genes', C['seq_ramp'])
-
-circos = Circos(size, space=2.0, start=0, end=360)
-for sec in circos.sectors:
-    c = sec.name
-    x = np.minimum(bins(c) + W / 2, (bins(c) + size[c]) / 2)
-    sec.text('U' if c == 'U' else c.replace('scaffold_', ''), r=108, size=9, weight='bold', color=C['ink'])
-    ideo = sec.add_track((97, 100))
-    ideo.axis(fc=C['other'] if c == 'U' else C['ink_muted'], ec='none')
-    ideo.xticks_by_interval(10_000_000 if c != 'U' else 20_000_000, label_size=6,
-                            label_orientation='vertical', label_formatter=lambda v: f'{v / 1e6:.0f}',
-                            text_kws={'color': C['ink_muted']}, line_kws={'color': C['ink_muted']})
-    gd = sec.add_track((88, 95))
-    gd.axis(ec='none')
-    gd.heatmap(genes[c].reshape(1, -1), vmin=0, vmax=gmax, cmap=cmap, rect_kws={'ec': 'none'})
-    rna = sec.add_track((84, 87))
-    rna.axis(ec='none')
-    for (cc, p, t) in rna_pts:
-        if cc == c:
-            rna.line([p, p], [0, 1], vmin=0, vmax=1, lw=0.3, color=RNA_COL[t])
-    rp = sec.add_track((64, 82))
-    rp.axis(fc=C['band'], ec='none')
-    rp.fill_between(x, cov_k[c] + cov_u[c], vmin=0, vmax=1, color=C['repeat']['unclassified'], lw=0)
-    rp.fill_between(x, cov_k[c], vmin=0, vmax=1, color=C['repeat']['classified'], lw=0)
-    g = sec.add_track((48, 62))
-    g.axis(fc=C['band'], ec='none')
-    ok = ~np.isnan(gc[c])
-    g.line(x[ok], gc[c][ok], vmin=gc_lo, vmax=gc_hi, color=C['gc'], lw=0.6)
+def read_gff(path):
+    """Features on the scaffolds that are drawn."""
+    with open(path) as fh:
+        for line in fh:
+            fields = line.rstrip('\n').split('\t')
+            if not line.startswith('#') and len(fields) >= 9 and fields[0] in sector_of:
+                yield fields[0], fields[2], int(fields[3]), int(fields[4]), fields[8]
 
 
-def link_kind(s1, s2):
-    return 'U' if 'U' in (s1, s2) else ('same' if s1 == s2 else 'other')
+# ---- GC content
+
+def gc_content(seq):
+    n_acgt = len(seq) - seq.count('N')
+    return (seq.count('G') + seq.count('C')) / n_acgt if n_acgt > window / 10 else np.nan
 
 
-for (s1, p1), (s2, p2) in links:
-    kind = link_kind(s1, s2)
-    circos.link((s1, p1, p1 + 1), (s2, p2, p2 + 1), r1=46, r2=46, color=LINK_COL[kind],
-                alpha=0.18 if kind == 'U' else 0.45, lw=0.35)
+gc = {sector: np.array([gc_content(sequences[sector][x:x + window]) for x in starts[sector]]) for sector in sectors}
+gc_min = np.nanmin([np.nanmin(values) for values in gc.values()])
+gc_max = np.nanmax([np.nanmax(values) for values in gc.values()])
+
+# ---- genes and RNAs, at their midpoints
+
+gene_position = {}
+coding_genes = set()
+rna_positions = {sector: [] for sector in sectors}
+for scaffold, feature, start, end, attributes in read_gff(args.gff):
+    sector, position = locate(scaffold, (start + end) // 2)
+    if feature == 'gene':
+        gene_position[re.search(r'ID=([^;]+)', attributes).group(1)] = (sector, position)
+    elif feature == 'mRNA':
+        coding_genes.add(re.search(r'Parent=([^;]+)', attributes).group(1))
+    elif feature in RNA_TYPES:
+        rna_positions[sector].append((position, feature))
+
+n_genes = {sector: np.zeros(len(starts[sector])) for sector in sectors}
+for gene in coding_genes & gene_position.keys():
+    sector, position = gene_position[gene]
+    n_genes[sector][min(position // window, len(n_genes[sector]) - 1)] += 1
+max_genes = max(values.max() for values in n_genes.values())
+
+# ---- repeat coverage; a base in both classes counts as classified
+
+is_classified = {sector: np.zeros(sizes[sector] + 1, dtype=np.int8) for sector in sectors}
+is_unclassified = {sector: np.zeros(sizes[sector] + 1, dtype=np.int8) for sector in sectors}
+for scaffold, _feature, start, end, attributes in read_gff(args.repeat_gff):
+    sector, position = locate(scaffold, start - 1)
+    mask = is_unclassified if 'Class=Unknown' in attributes else is_classified
+    mask[sector][position:position + end - start + 1] = 1
+
+
+def window_means(values, sector):
+    return np.array([values[x:x + window].mean() for x in starts[sector]])
+
+
+classified = {sector: window_means(is_classified[sector], sector) for sector in sectors}
+unclassified = {sector: window_means(is_unclassified[sector] & (1 - is_classified[sector]), sector)
+                for sector in sectors}
+
+# ---- gene pairs
+
+links = []   # ((sector, position), (sector, position))
+if args.links:
+    with open(args.links) as fh:
+        for line in fh:
+            pair = line.rstrip('\n').split('\t')[:2]
+            if len(pair) == 2 and all(gene in gene_position for gene in pair):
+                links.append(tuple(gene_position[gene] for gene in pair))
+
+
+def link_kind(sector1, sector2):
+    if UNPLACED in (sector1, sector2):
+        return 'unplaced'
+    return 'within' if sector1 == sector2 else 'between'
+
+
+# ---- tracks
+
+gene_ramp = LinearSegmentedColormap.from_list('genes', colours['seq_ramp'])
+circos = Circos(sizes, space=2.0, start=0, end=360)
+for circos_sector in circos.sectors:
+    sector = circos_sector.name
+    is_unplaced = sector == UNPLACED
+    centres = np.minimum(starts[sector] + window / 2, (starts[sector] + sizes[sector]) / 2)
+    circos_sector.text(sector.replace('scaffold_', ''), r=108, size=9, weight='bold', color=colours['ink'])
+
+    track = circos_sector.add_track((97, 100))
+    track.axis(fc=colours['other'] if is_unplaced else colours['ink_muted'], ec='none')
+    track.xticks_by_interval(20_000_000 if is_unplaced else 10_000_000, label_size=6, label_orientation='vertical',
+                             label_formatter=lambda v: f'{v / 1e6:.0f}', text_kws={'color': colours['ink_muted']},
+                             line_kws={'color': colours['ink_muted']})
+
+    track = circos_sector.add_track((88, 95))
+    track.axis(ec='none')
+    track.heatmap(n_genes[sector].reshape(1, -1), vmin=0, vmax=max_genes, cmap=gene_ramp, rect_kws={'ec': 'none'})
+
+    track = circos_sector.add_track((84, 87))
+    track.axis(ec='none')
+    for position, rna_type in rna_positions[sector]:
+        track.line([position, position], [0, 1], vmin=0, vmax=1, lw=0.3, color=colours['genome_rna'][rna_type])
+
+    track = circos_sector.add_track((64, 82))
+    track.axis(fc=colours['band'], ec='none')
+    track.fill_between(centres, classified[sector] + unclassified[sector], vmin=0, vmax=1,
+                       color=colours['repeat']['unclassified'], lw=0)
+    track.fill_between(centres, classified[sector], vmin=0, vmax=1, color=colours['repeat']['classified'], lw=0)
+
+    track = circos_sector.add_track((48, 62))
+    track.axis(fc=colours['band'], ec='none')
+    has_gc = ~np.isnan(gc[sector])
+    track.line(centres[has_gc], gc[sector][has_gc], vmin=gc_min, vmax=gc_max, color=colours['gc'], lw=0.6)
+
+n_links = {kind: 0 for kind in LINK_LABELS}
+for (sector1, position1), (sector2, position2) in links:
+    kind = link_kind(sector1, sector2)
+    n_links[kind] += 1
+    circos.link((sector1, position1, position1 + 1), (sector2, position2, position2 + 1), r1=46, r2=46,
+                color=colours['link'][kind], alpha=0.18 if kind == 'unplaced' else 0.45, lw=0.35)
+
+# ---- figure with the legend and the colour bar of the genes below
 
 fig = circos.plotfig(figsize=(7, 7))
-handles = [Line2D([], [], color=RNA_COL['tRNA'], lw=1.2, label='tRNA'),
-           Line2D([], [], color=RNA_COL['ncRNA'], lw=1.2, label='ncRNA'),
-           Line2D([], [], color=RNA_COL['rRNA'], lw=1.2, label='rRNA'),
-           Patch(color=C['repeat']['classified'], label='Repeats, classified families'),
-           Patch(color=C['repeat']['unclassified'], label='Repeats, unclassified families'),
-           Line2D([], [], color=C['gc'], lw=1.5, label='GC content')]
-n_link = {k: sum(1 for (s1, _), (s2, _) in links if link_kind(s1, s2) == k) for k in LINK_COL}
-lab = {'U': 'Gene copies, unplaced scaffold and chromosome', 'other': 'Gene copies, two chromosomes',
-       'same': 'Gene copies, same chromosome'}
-link_handles = [Line2D([], [], color=LINK_COL[k], lw=1.5, label=lab[k]) for k in LINK_COL if n_link[k]]
-leg = fig.legend(handles=handles + link_handles, loc='upper center', bbox_to_anchor=(0.5, 0.0), ncol=3,
-                 fontsize=7.5, frameon=False, handlelength=1.6, columnspacing=1.8, labelspacing=0.45)
-# colour bar of the gene heatmap, left-aligned under the legend
-fig.canvas.draw()
-bb = leg.get_window_extent().transformed(fig.transFigure.inverted())
-cax = fig.add_axes([bb.x0 + 0.012, bb.y0 - 0.055, 0.24, 0.014])
-cb = fig.colorbar(ScalarMappable(norm=Normalize(0, gmax), cmap=cmap), cax=cax, orientation='horizontal')
-cb.outline.set_visible(False)
-cb.ax.tick_params(labelsize=7, length=2, colors=C['ink_muted'])
-cb.set_label(f'Protein-coding genes per {W / 1e6:g} Mb', size=7.5, color=C['ink'], labelpad=3)
-cb.ax.xaxis.set_label_position('top')
-fs.save(fig, a.out, bbox_inches='tight', pad_inches=0.05)
+handles = [Line2D([], [], color=colours['genome_rna'][rna_type], lw=1.2, label=rna_type) for rna_type in RNA_TYPES]
+handles += [Patch(color=colours['repeat']['classified'], label='Repeats, classified families'),
+            Patch(color=colours['repeat']['unclassified'], label='Repeats, unclassified families'),
+            Line2D([], [], color=colours['gc'], lw=1.5, label='GC content')]
+handles += [Line2D([], [], color=colours['link'][kind], lw=1.5, label=label)
+            for kind, label in LINK_LABELS.items() if n_links[kind]]
+legend = fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(0.5, 0.0), ncol=3, fontsize=7.5,
+                    frameon=False, handlelength=1.6, columnspacing=1.8, labelspacing=0.45)
 
-with open(a.out + '.tsv', 'w') as f:
-    f.write('sector\tstart\tprotein_coding_genes\trepeat_classified\trepeat_unclassified\tgc\n')
-    for c in sectors:
-        for i, x0 in enumerate(bins(c)):
-            f.write(f'{c}\t{x0}\t{int(genes[c][i])}\t{cov_k[c][i]:.4f}\t{cov_u[c][i]:.4f}\t{gc[c][i]:.4f}\n')
-print(f'{len(sectors)} sectors, {sum(size.values()):,} bp; unplaced scaffolds {n_unplaced:,}; '
-      f'max genes/window {int(gmax)}; GC {100 * gc_lo:.1f}-{100 * gc_hi:.1f}%; links {n_link}')
+fig.canvas.draw()
+box = legend.get_window_extent().transformed(fig.transFigure.inverted())
+bar_axes = fig.add_axes([box.x0 + 0.012, box.y0 - 0.055, 0.24, 0.014])
+bar = fig.colorbar(ScalarMappable(norm=Normalize(0, max_genes), cmap=gene_ramp), cax=bar_axes,
+                   orientation='horizontal')
+bar.outline.set_visible(False)
+bar.ax.tick_params(labelsize=7, length=2, colors=colours['ink_muted'])
+bar.set_label(f'Protein-coding genes per {window / 1e6:g} Mb', size=7.5, color=colours['ink'], labelpad=3)
+bar.ax.xaxis.set_label_position('top')
+fig_style.save(fig, args.prefix, bbox_inches='tight', pad_inches=0.05)
+
+# ---- table
+
+with open(args.prefix + '.tsv', 'w') as out:
+    out.write('sector\tstart\tprotein_coding_genes\trepeat_classified\trepeat_unclassified\tgc\n')
+    for sector in sectors:
+        columns = (starts[sector], n_genes[sector], classified[sector], unclassified[sector], gc[sector])
+        for start, genes, known, unknown, gc_value in zip(*columns):
+            out.write(f'{sector}\t{start}\t{int(genes)}\t{known:.4f}\t{unknown:.4f}\t{gc_value:.4f}\n')
+print(f'{len(sectors)} sectors, {sum(sizes.values()):,} bp; unplaced scaffolds {len(unplaced):,}; '
+      f'max genes/window {int(max_genes)}; GC {100 * gc_min:.1f}-{100 * gc_max:.1f}%; links {n_links}')

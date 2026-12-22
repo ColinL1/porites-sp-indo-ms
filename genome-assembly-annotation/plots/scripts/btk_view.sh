@@ -1,38 +1,66 @@
 #!/usr/bin/env bash
-# btk_view.sh: a BlobToolKit plot as BlobToolKit draws it, at print size: `blobtools view` (the BlobToolKit
-# viewer, as BlobToolKit's own pipeline makes its static images) with large fonts, in the pipeline's container
-# (genomehubs/blobtoolkit:4.4.4); the "Dataset: <blobdir name>" label is removed (source text) and the SVG is
-# rasterised by the container's Firefox (it draws the snail's ring labels, which rsvg cannot).
-# usage: btk_view.sh blobdir view out_prefix px [--param key=value ...]
-#        view: blob | cumulative | snail; px: width of the PNG (e.g. 3.75 in at 600 dpi = 2250)
-# writes out_prefix.svg (viewer output, label removed) and out_prefix.png
+# A plot of the BlobToolKit viewer as SVG and PNG, with large fonts and without the "Dataset:" label.
+# usage: btk_view.sh <blobdir> <blob|cumulative|snail> <out prefix> <PNG width in pixels> [--param key=value ...]
+# env: singularity
 set -euo pipefail
-BLOBDIR=$(readlink -f "$1"); VIEW=$2; OUT=$3; PX=$4; shift 4
-IMG=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
-OUTDIR=$(readlink -f "$(dirname "$OUT")"); NAME=$(basename "$OUT")
-WORK=$(mktemp -d -p "$OUTDIR" .btk_view.XXXX); trap 'rm -rf "$WORK"' EXIT
-mkdir -p "$WORK/home"
-PARAMS=(--param largeFonts=true); for p in "$@"; do PARAMS+=("$p"); done
-run() { singularity exec --containall --home "$WORK/home:/home/btk" -B "$BLOBDIR" -B "$WORK" "$IMG" "$@"; }
-# the viewer's Firefox session can hang without returning; stop it after 5 min and try once more
-view() { timeout --kill-after=10 300 singularity exec --containall --home "$WORK/home:/home/btk" -B "$BLOBDIR" \
-           -B "$WORK" "$IMG" blobtools view --driver firefox --view "$VIEW" "${PARAMS[@]}" --format svg \
-           --out "$WORK" --timeout 240 "$BLOBDIR" > "$WORK/view.log" 2>&1; }
-view || { echo "blobtools view failed or timed out; retrying" >&2; rm -f "$WORK"/*.svg; view; } || \
-  { cat "$WORK/view.log"; exit 1; }
-SVG=$(ls "$WORK"/*.svg | head -1); [ -n "$SVG" ] || { cat "$WORK/view.log"; exit 1; }
-python3 - "$SVG" "$OUTDIR/$NAME.svg" <<'EOF'
-import re, sys
-s = open(sys.argv[1]).read()
-s, n = re.subn(r'<text[^>]*>\s*Dataset:[^<]*</text>', '', s)
-if n > 1:
-    sys.exit(f'more than one "Dataset:" label in {sys.argv[1]} ({n})')
-open(sys.argv[2], 'w').write(s)
+
+blobdir=$(readlink -f "$1")
+view=$2
+prefix=$3
+width=$4
+shift 4
+params=(--param largeFonts=true "$@")
+image=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
+outdir=$(readlink -f "$(dirname "$prefix")")
+svg="$outdir/$(basename "$prefix").svg"
+png="$outdir/$(basename "$prefix").png"
+
+tmpdir=$(mktemp -d -p "$outdir" .btk_view.XXXX)
+trap 'rm -rf "$tmpdir"' EXIT
+mkdir "$tmpdir/home"
+container=(singularity exec --containall --home "$tmpdir/home:/home/btk" -B "$blobdir" -B "$tmpdir" "$image")
+
+# ---- SVG from the viewer; its browser can hang, so it is stopped after 5 min and started once more
+
+run_viewer() {
+    timeout --kill-after=10 300 "${container[@]}" blobtools view --driver firefox --view "$view" "${params[@]}" \
+        --format svg --out "$tmpdir" --timeout 240 "$blobdir" > "$tmpdir/view.log" 2>&1
+}
+if ! run_viewer; then
+    echo "blobtools view failed or timed out; retrying" >&2
+    rm -f "$tmpdir"/*.svg
+    run_viewer || { cat "$tmpdir/view.log"; exit 1; }
+fi
+viewer_svg=$(find "$tmpdir" -maxdepth 1 -name '*.svg' | sort | head -1)
+[ -n "$viewer_svg" ] || { cat "$tmpdir/view.log"; exit 1; }
+
+# ---- SVG without the label; prints the height in pixels at the given width
+
+height=$(python3 - "$viewer_svg" "$svg" "$width" <<'EOF'
+import re
+import sys
+
+source, out, width = sys.argv[1], sys.argv[2], float(sys.argv[3])
+with open(source) as fh:
+    svg = fh.read()
+svg, n_labels = re.subn(r'<text[^>]*>\s*Dataset:[^<]*</text>', '', svg)
+if n_labels > 1:
+    sys.exit(f'more than one "Dataset:" label in {source} ({n_labels})')
+with open(out, 'w') as fh:
+    fh.write(svg)
+_x, _y, view_width, view_height = map(float, re.search(r'viewBox="([-0-9. ]+)"', svg).group(1).split())
+print(round(width * view_height / view_width))
 EOF
-# page that draws the SVG at PX wide (height from the viewBox), screenshot by headless Firefox
-read -r W H < <(python3 -c "import re,sys; v=re.search(r'viewBox=\"([-0-9. ]+)\"', open(sys.argv[1]).read()).group(1).split(); print(v[2], v[3])" "$OUTDIR/$NAME.svg")
-PH=$(python3 -c "print(round($PX * $H / $W))")
-cp "$OUTDIR/$NAME.svg" "$WORK/plot.svg"
-echo "<html><body style='margin:0;background:#fff'><img src='plot.svg' style='width:${PX}px;height:${PH}px;display:block'></body></html>" > "$WORK/page.html"
-run firefox --headless --screenshot "$WORK/shot.png" --window-size="$PX,$PH" "file://$WORK/page.html" > /dev/null 2>&1
-mv "$WORK/shot.png" "$OUTDIR/$NAME.png"
+)
+
+# ---- PNG: screenshot of the SVG in Firefox, which draws the ring labels of the snail plot
+
+cp "$svg" "$tmpdir/plot.svg"
+cat > "$tmpdir/page.html" <<EOF
+<html><body style='margin:0;background:#fff'>
+<img src='plot.svg' style='width:${width}px;height:${height}px;display:block'>
+</body></html>
+EOF
+"${container[@]}" firefox --headless --screenshot "$tmpdir/shot.png" --window-size="$width,$height" \
+    "file://$tmpdir/page.html" > /dev/null 2>&1
+mv "$tmpdir/shot.png" "$png"

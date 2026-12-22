@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# blob_supplement.sh: supplementary figure, BlobToolKit blob plot of the assembly before filtering, as the
-# pipeline renders it (`blobtk plot`, genomehubs/blobtoolkit:4.4.4; phyla of the best BLAST hits, 7 largest + other), printed at
-# full page width (7.5 in) so that BlobToolKit's own text is legible (legend ~6.4 pt, ticks ~7.9 pt).
-# usage: blob_supplement.sh blobdir out_prefix      (needs singularity and rsvg-convert: conda env r_env_DESeq2)
+# BlobToolKit blob plot of the assembly before filtering, 7.5 in wide (blobtk plot, phyla of the best BLAST hits).
+# usage: blob_supplement.sh <blobdir> <out prefix>
+# env: r_env_DESeq2 (rsvg-convert), singularity
 set -euo pipefail
-BLOBDIR=$(readlink -f "$1"); OUT=$2
-IMG=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
-OUTDIR=$(readlink -f "$(dirname "$OUT")"); NAME=$(basename "$OUT")
-singularity exec --containall -B "$BLOBDIR" -B "$OUTDIR" "$IMG" \
-  blobtk plot -v blob -d "$BLOBDIR" -c bestsumorder_phylum --cat-count 8 -o "$OUTDIR/$NAME.svg"
-W_IN=7.5
-rsvg-convert -f pdf -a -w "$(python3 -c "print(round($W_IN * 96))")" -o "$OUT.pdf" "$OUT.svg"
-rsvg-convert -f png -a -w "$(python3 -c "print(round($W_IN * 300))")" -o "$OUT.png" "$OUT.svg"
+
+blobdir=$(readlink -f "$1")
+prefix=$2
+image=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
+outdir=$(readlink -f "$(dirname "$prefix")")
+name=$(basename "$prefix")
+
+singularity exec --containall -B "$blobdir" -B "$outdir" "$image" \
+    blobtk plot -v blob -d "$blobdir" -c bestsumorder_phylum --cat-count 8 -o "$outdir/$name.svg"
+
+# 7.5 in at 96 units (PDF) and 300 pixels (PNG) per inch
+rsvg-convert -f pdf -a -w 720 -o "$prefix.pdf" "$prefix.svg"
+rsvg-convert -f png -a -w 2250 -o "$prefix.png" "$prefix.svg"
