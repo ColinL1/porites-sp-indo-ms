@@ -1,46 +1,70 @@
 #!/usr/bin/env Rscript
-# Concatenated ML tree (IQ-TREE, partitioned) with branch lengths, rooted on the outgroup. The path between
-# the Porites crown and the outgroup is drawn shortened, with a break mark; its real length is in
-# <prefix>.tsv. Supports (SH-aLRT / UFBoot) shown only where below 100/100. Scale bar in substitutions/site.
-# Writes <prefix>.pdf/.png, <prefix>.tsv and <prefix>.rds (for the composite).
-# usage: concat_phylogram.R <concat .treefile> <outgroup tip ID> <out prefix> [tree width, in; default 3.4]
+# Concatenated ML tree with branch lengths.
+# usage: concat_phylogram.R <concat .treefile> <outgroup> <prefix> [tree width in inches]
+# env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/scripts/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
-tree_file <- args[1]; outgroup <- args[2]; prefix <- args[3]
-tree_w <- if (length(args) >= 4) as.numeric(args[4]) else 3.4
+tree_file  <- args[1]
+outgroup   <- args[2]
+prefix     <- args[3]
+tree_width <- if (length(args) >= 4) as.numeric(args[4]) else 3.4
 
-tr <- shorten_outgroup(read_tree_rooted(tree_file, outgroup), outgroup)
-d <- tree_layout(tr)
-fig <- tree_plot(d, tree_w)
-upi <- attr(fig, "upi"); h <- tree_height(Ntip(tr))
+scale_length <- 0.005   # substitutions per site
 
-## break mark halfway along the outgroup branch
-og <- d |> filter(label == outgroup)
-fig <- fig + break_mark((d$x[d$node == og$parent] + og$x) / 2, og$y, upi, 1 / tree_tip_h)
+## ---- tree
 
-## supports below maximal
-sup <- d |> filter(!isTip, nzchar(label), label != "100/100")
-fig <- fig + geom_text(data = sup, aes(x, y, label = label), hjust = 1.08, vjust = -0.35,
+tree   <- shorten_outgroup(read_tree_rooted(tree_file, outgroup), outgroup)
+layout <- tree_layout(tree)
+
+fig <- tree_plot(layout, tree_width)
+fig_width      <- attr(fig, "fig_w")
+units_per_inch <- attr(fig, "upi")
+
+## ---- break mark in the middle of the outgroup branch
+
+outgroup_tip <- layout |> filter(label == outgroup)
+parent_x     <- layout$x[layout$node == outgroup_tip$parent]
+fig <- fig + break_mark((parent_x + outgroup_tip$x) / 2, outgroup_tip$y, units_per_inch, 1 / tree_tip_h)
+
+## ---- supports below 100/100
+
+supports <- layout |> filter(!isTip, nzchar(label), label != "100/100")
+fig <- fig + geom_text(data = supports, aes(x, y, label = label), hjust = 1.08, vjust = -0.35,
                        size = node_pt / .pt, colour = ink_muted)
 
-## scale bar: top left inside the panel, where the tree is empty; for a narrow tree (< 2 in) the top left is
-## too small for its label, so it goes right-aligned between the two bottom rows, label under the bar (the
-## outgroup label is short, the row above is not)
-sb <- 0.005
-narrow <- tree_w < 2
-sb_y <- if (narrow) 1.6 else Ntip(tr) - 0.3
-sb_x <- if (narrow) max(layer_scales(fig)$x$limits) - sb - 0.02 * upi else 0
-fig <- fig +
-  annotate("segment", x = sb_x, xend = sb_x + sb, y = sb_y, yend = sb_y, colour = ink, linewidth = 0.45) +
-  annotate("text", x = if (narrow) sb_x + sb else sb_x, y = sb_y, label = paste(sb, "substitutions/site"),
-           hjust = if (narrow) 1 else 0, vjust = if (narrow) 1.5 else -0.9, size = node_pt / .pt, colour = ink)
+## ---- scale bar: top left, or bottom right for trees narrower than 2 inches
 
-w <- attr(fig, "fig_w")
-save_fig(fig, prefix, w, h)
-saveRDS(list(plot = fig, width = w, height = h), paste0(prefix, ".rds"))
-write_tsv(tibble(outgroup = tree_tip_label(outgroup), crown_to_outgroup_length = attr(tr, "crown_to_outgroup"),
-                 drawn_length = attr(tr, "drawn"), max_ingroup_root_to_tip = attr(tr, "ingroup_depth"),
-                 scale_bar = sb), paste0(prefix, ".tsv"))
+if (tree_width < 2) {
+  bar_x <- max(layer_scales(fig)$x$limits) - scale_length - 0.02 * units_per_inch
+  bar_y <- 1.6
+  text_x <- bar_x + scale_length
+  text_hjust <- 1
+  text_vjust <- 1.5
+} else {
+  bar_x <- 0
+  bar_y <- Ntip(tree) - 0.3
+  text_x <- bar_x
+  text_hjust <- 0
+  text_vjust <- -0.9
+}
+fig <- fig +
+  annotate("segment", x = bar_x, xend = bar_x + scale_length, y = bar_y, yend = bar_y, colour = ink,
+           linewidth = 0.45) +
+  annotate("text", x = text_x, y = bar_y, label = paste(scale_length, "substitutions/site"),
+           hjust = text_hjust, vjust = text_vjust, size = node_pt / .pt, colour = ink)
+
+## ---- output
+
+fig_height <- tree_height(Ntip(tree))
+save_fig(fig, prefix, fig_width, fig_height)
+saveRDS(list(plot = fig, width = fig_width, height = fig_height), paste0(prefix, ".rds"))
+
+tibble(outgroup = tree_tip_label(outgroup),
+       crown_to_outgroup_length = attr(tree, "crown_to_outgroup"),
+       drawn_length = attr(tree, "drawn"),
+       max_ingroup_root_to_tip = attr(tree, "ingroup_depth"),
+       scale_bar = scale_length) |>
+  write_tsv(paste0(prefix, ".tsv"))

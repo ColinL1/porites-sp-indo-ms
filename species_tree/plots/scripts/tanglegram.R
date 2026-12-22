@@ -1,154 +1,218 @@
 #!/usr/bin/env Rscript
-# Tanglegram: ASTRAL-IV species tree (left) against the concatenated ML tree (right), both as cladograms,
-# the right tree rotated to follow the left tip order. Discordant branches (leading to a clade absent from
-# the other tree) in col_discord; supports on discordant branches and on any branch below maximal support.
-# Writes <prefix>.pdf/.png, <prefix>.discordant.tsv, <prefix>.rf.tsv and <prefix>.rds (for the composite).
-# Options (any order, after the prefix):
-#   phylogram  right tree drawn with branch lengths (dotted leaders to the labels, outgroup path shortened
-#              with a break mark, scale bar bottom right)
-#   quartets   left tree with the ASTRAL gene-tree quartet support of each branch as pies (q1 main topology,
-#              q2/q3 alternatives); their key joins the discordant-branch key in the header row
-# usage: tanglegram.R <astral .tre> <concat .treefile> <outgroup tip ID> <out prefix> [phylogram] [quartets]
+# ASTRAL species tree against the concatenated ML tree.
+# usage: tanglegram.R <astral .tre> <concat .treefile> <outgroup> <prefix> [phylogram] [quartets]
+# env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "../../../shared/scripts/setup.R"))   # names, colours, shared functions
+source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
-astral_file <- args[1]; concat_file <- args[2]; outgroup <- args[3]; prefix <- args[4]
-right_phylo <- "phylogram" %in% args[-(1:4)]
-left_pies <- "quartets" %in% args[-(1:4)]
-r_mm <- 1.6                                                # pie radius
+astral_file <- args[1]
+concat_file <- args[2]
+outgroup    <- args[3]
+prefix      <- args[4]
+options     <- args[-(1:4)]
+right_phylogram <- "phylogram" %in% options   # branch lengths in the right tree
+left_pies       <- "quartets" %in% options    # quartet pies on the left tree
 
-t1 <- read_tree_rooted(astral_file, outgroup)
-t2 <- read_tree_rooted(concat_file, outgroup)
-d1 <- tree_layout(t1, branch.length = "none")
-t2 <- rotateConstr(   # tip order of the left tree, bottom to top
-  t2, t1$tip.label[order(d1$y[d1$isTip])])
-if (right_phylo) t2 <- shorten_outgroup(t2, outgroup)
-d2 <- if (right_phylo) tree_layout(t2) else tree_layout(t2, branch.length = "none")
+pie_radius_mm <- 1.6
+scale_length  <- 0.005   # substitutions per site
+key_pt        <- tip_pt - 0.5
+titles        <- c("ASTRAL-IV", "Concatenated ML")
 
-## discordance and supports, per node of each layout
-node_info <- function(t, d, other) {
-  key <- tree_clades(t, outgroup)
-  d |> mutate(clade = ifelse(isTip, NA, key[pmax(node - Ntip(t), 1)]),
-              discordant = !isTip & node != parent & !is.na(clade) & !(clade %in% other) &
-                           nchar(clade) > 0 & node != (Ntip(t) + 1))
+## ---- trees, the right one rotated to the tip order of the left one
+
+left        <- read_tree_rooted(astral_file, outgroup)
+left_nodes  <- tree_layout(left, branch.length = "none")
+left_order  <- left$tip.label[order(left_nodes$y[left_nodes$isTip])]
+
+right <- rotateConstr(read_tree_rooted(concat_file, outgroup), left_order)
+if (right_phylogram) {
+  right       <- shorten_outgroup(right, outgroup)
+  right_nodes <- tree_layout(right)
+} else {
+  right_nodes <- tree_layout(right, branch.length = "none")
 }
-k1 <- tree_clades(t1, outgroup); k2 <- tree_clades(t2, outgroup)
-d1 <- node_info(t1, d1, k2) |> mutate(pp = astral_value(label, "localPP"),
-                                      sup = ifelse(!isTip & !is.na(pp), sprintf("PP %.2f", pp), ""),
-                                      show = !isTip & (discordant | (!is.na(pp) & pp < 0.995)))
-d2 <- node_info(t2, d2, k1) |> mutate(sup = ifelse(isTip, "", label),
-                                      show = !isTip & nzchar(sup) & (discordant | sup != "100/100"))
+n_tips <- Ntip(left)
 
-## horizontal layout (in): tree | labels | links | labels | tree
-# tree widths: equal for two cladograms; a right phylogram gets more room for its short internal branches,
-# taken from the left tree unless that carries pies
-tw1 <- if (right_phylo && !left_pies) 1.0 else 1.35; tw2 <- if (right_phylo) 1.7 else 1.35
-off <- 0.06; link_w <- 0.45
-lab_w <- label_width_in(tree_tip_label(t1$tip.label), tip_pt)
-W <- tw1 + tw2 + 2 * (off + lab_w) + link_w
-to_left  <- function(x, d) x / max(d$x) * tw1
-to_right <- function(x, d) W - x / max(d$x) * tw2
-e1 <- tree_edges(d1 |> mutate(x = to_left(x, d1)), ifelse(d1$discordant, col_discord, ink))
-e2 <- tree_edges(d2 |> mutate(x = to_right(x, d2)), ifelse(d2$discordant, col_discord, ink))
-tips <- bind_rows(
-  d1 |> filter(isTip) |> mutate(xl = tw1 + off, hj = 0),
-  d2 |> filter(isTip) |> mutate(xl = W - tw2 - off, hj = 1)) |>
-  mutate(expr = tip_expr(tree_tip_label(label), label == new_genome),
-         col = ifelse(label == new_genome, col_new, ink))
-links <- tibble(label = d1$label[d1$isTip], y1 = d1$y[d1$isTip]) |>
-  mutate(y2 = d2$y[d2$isTip][match(label, d2$label[d2$isTip])],
-         x1 = tw1 + off + lab_w + 0.04, x2 = W - tw2 - off - lab_w - 0.04)   # in the data: the .rds is redrawn elsewhere
-# right tree with branch lengths: tips end short of the label column; dotted leaders close the gap
-leaders <- d2 |> filter(isTip) |> mutate(x1 = to_right(x, d2) - 0.03, x2 = W - tw2 - off + 0.02) |>
-  filter(x1 - x2 > 0.03)
-# supports: left tree above the branch into the node, ending at the node; right tree at node height, on the
-# tip side of the node (free space between the two child branches)
-sups <- bind_rows(d1 |> filter(show) |>
-                    mutate(xs = to_left(x, d1) - 0.03 - if (left_pies) r_mm / 25.4 else 0, hj = 1, vj = -0.35),
-                  d2 |> filter(show) |> mutate(xs = to_right(x, d2) - 0.04, hj = 1, vj = 0.5))
-n <- Ntip(t1)
+## ---- discordant clades and supports
+
+add_discordance <- function(nodes, tree, other_tree) {
+  clades       <- tree_clades(tree, outgroup)
+  other_clades <- tree_clades(other_tree, outgroup)
+  root_node    <- Ntip(tree) + 1
+  nodes |>
+    mutate(clade = ifelse(isTip, NA, clades[pmax(node - Ntip(tree), 1)]),
+           discordant = !isTip & node != parent & node != root_node &
+             !is.na(clade) & nchar(clade) > 0 & !(clade %in% other_clades))
+}
+
+left_nodes <- add_discordance(left_nodes, left, right) |>
+  mutate(pp = astral_value(label, "localPP"),
+         support = ifelse(!isTip & !is.na(pp), sprintf("PP %.2f", pp), ""),
+         show_support = !isTip & (discordant | (!is.na(pp) & pp < 0.995)))
+right_nodes <- add_discordance(right_nodes, right, left) |>
+  mutate(support = ifelse(isTip, "", label),
+         show_support = !isTip & nzchar(support) & (discordant | support != "100/100"))
+
+## ---- horizontal layout in inches: tree, labels, links, labels, tree
+
+left_width  <- if (right_phylogram && !left_pies) 1.0 else 1.35
+right_width <- if (right_phylogram) 1.7 else 1.35
+label_gap   <- 0.06
+link_width  <- 0.45
+label_width <- label_width_in(tree_tip_label(left$tip.label), tip_pt)
+total_width <- left_width + right_width + 2 * (label_gap + label_width) + link_width
+
+left_depth  <- max(left_nodes$x)
+right_depth <- max(right_nodes$x)
+left_nodes  <- left_nodes  |> mutate(x_in = x / left_depth * left_width)
+right_nodes <- right_nodes |> mutate(x_in = total_width - x / right_depth * right_width)
+
+left_label_x  <- left_width + label_gap
+right_label_x <- total_width - right_width - label_gap
+
+## ---- plot data
+
+branch_segments <- function(nodes) {
+  tree_edges(mutate(nodes, x = x_in), ifelse(nodes$discordant, col_discord, ink))
+}
+branches <- bind_rows(branch_segments(left_nodes), branch_segments(right_nodes))
+
+left_tips  <- filter(left_nodes, isTip)
+right_tips <- filter(right_nodes, isTip)
+
+tip_labels <- bind_rows(mutate(left_tips, x_label = left_label_x, hjust = 0),
+                        mutate(right_tips, x_label = right_label_x, hjust = 1)) |>
+  mutate(is_new = label == new_genome,
+         text = tip_expr(tree_tip_label(label), is_new),
+         colour = ifelse(is_new, col_new, ink))
+
+links <- tibble(y_left = left_tips$y,
+                y_right = right_tips$y[match(left_tips$label, right_tips$label)],
+                x_left = left_label_x + label_width + 0.04,
+                x_right = right_label_x - label_width - 0.04)
+
+leaders <- right_tips |>
+  mutate(x_tip = x_in - 0.03, x_label = right_label_x + 0.02) |>
+  filter(x_tip - x_label > 0.03)
+
+pie_radius <- if (left_pies) pie_radius_mm / 25.4 else 0
+supports <- bind_rows(
+  left_nodes  |> filter(show_support) |> mutate(x_text = x_in - 0.03 - pie_radius, vjust = -0.35),
+  right_nodes |> filter(show_support) |> mutate(x_text = x_in - 0.04, vjust = 0.5))
+
+## ---- trees, labels and links
 
 fig <- ggplot() +
-  geom_tree_edges(bind_rows(e1, e2)) +
-  geom_segment(data = leaders, aes(x = x1, xend = x2, y = y, yend = y), colour = col_other, linewidth = 0.3,
-               linetype = "dotted") +
-  geom_segment(data = links, aes(x = x1, xend = x2, y = y1, yend = y2), colour = col_other, linewidth = 0.35) +
-  geom_text(data = tips, aes(xl, y, label = expr, colour = col, hjust = hj), parse = TRUE,
-            size = tip_size(tips$label == new_genome) / .pt) +
-  geom_text(data = sups, aes(xs, y, label = sup, hjust = hj, vjust = vj), size = node_pt / .pt, colour = ink_muted) +
+  geom_tree_edges(branches) +
+  geom_segment(data = leaders, aes(x = x_tip, xend = x_label, y = y, yend = y),
+               colour = col_other, linewidth = 0.3, linetype = "dotted") +
+  geom_segment(data = links, aes(x = x_left, xend = x_right, y = y_left, yend = y_right),
+               colour = col_other, linewidth = 0.35) +
+  geom_text(data = tip_labels, aes(x_label, y, label = text, colour = colour, hjust = hjust),
+            parse = TRUE, size = tip_size(tip_labels$is_new) / .pt) +
+  geom_text(data = supports, aes(x_text, y, label = support, vjust = vjust),
+            hjust = 1, size = node_pt / .pt, colour = ink_muted) +
   scale_colour_identity() +
-  scale_x_continuous(limits = c(-0.03, W + 0.03), expand = c(0, 0)) +   # root lines not clipped
+  scale_x_continuous(limits = c(-0.03, total_width + 0.03), expand = c(0, 0)) +
   scale_y_continuous(expand = expansion(add = c(0.6, 0.5))) +
   theme_void(base_size = tip_pt, base_family = fig_font) +
   theme(plot.background = element_rect(fill = "white", colour = NA), plot.margin = margin(4, 4, 4, 4))
 
-## key: the quartet colours (with pies), then the discordant branch, a wider gap between the two groups. Short (no pies): centred between the two titles.
-## With the pies it is too long for that and goes in a row at the bottom, left-aligned under the left tree
-## (which carries the pies); a right phylogram's scale bar then sits under its title, which moves up for it
-key <- tibble(sym = "line", col = col_discord, text = "Discordant branch")
-if (left_pies) key <- bind_rows(tibble(sym = "dot", col = col_quartet,
-  text = c("Main topology (q1)", "First alternative (q2)", "Second alternative (q3)")), key)
-key_pt <- tip_pt - 0.5
-key <- key |> mutate(sym_w = ifelse(sym == "line", 0.2, 0.1),
-                     text_w = vapply(text, label_width_in, 0, size_pt = key_pt),
-                     item_w = sym_w + 0.05 + text_w,
-                     gap = ifelse(lead(sym) != sym, 0.3, 0.18))   # gap after each item; wider between groups
-key_w <- sum(key$item_w) + sum(key$gap, na.rm = TRUE)
-title_w <- vapply(c("ASTRAL-IV", "Concatenated ML"), label_width_in, 0, size_pt = tip_pt)
-key_row <- W / 2 - key_w / 2 < title_w[1] + 0.25 || W / 2 + key_w / 2 > W - title_w[2] - 0.25
-key <- key |> mutate(x0 = (if (key_row) 0 else W / 2 - key_w / 2) + cumsum(lag(item_w + gap, default = 0)))
-bottom_y <- 0.1                                            # key row below the outgroup row
-title_y <- if (key_row && right_phylo) n + 1.35 else n + 1  # room for the scale bar under the right title
-fig <- fig + annotate("text", x = c(0, W), y = title_y, label = c("ASTRAL-IV", "Concatenated ML"),
-                      hjust = c(0, 1), vjust = 0.5, size = tip_pt / .pt, fontface = "bold", colour = ink)
-key <- key |> mutate(ky = if (key_row) bottom_y else n + 1)   # in the data: the .rds is redrawn elsewhere
-fig <- fig +
-  geom_segment(data = filter(key, sym == "line"), aes(x = x0, xend = x0 + sym_w, y = ky, yend = ky),
-               colour = col_discord, linewidth = 0.6) +
-  geom_point(data = filter(key, sym == "dot"), aes(x0 + sym_w / 2, ky, fill = col), shape = 21, size = 2.6,
-             stroke = 0.3, colour = ink) +
-  scale_fill_identity() +
-  geom_text(data = key, aes(x0 + sym_w + 0.05, ky, label = text), hjust = 0, size = key_pt / .pt, colour = ink)
+## ---- titles and colour key
 
-## pies on the left tree, a fixed physical radius so they stay round
+key <- tibble(symbol = "line", colour = col_discord, text = "Discordant branch")
 if (left_pies) {
-  pies <- d1 |> filter(!isTip) |>
+  quartet_key <- tibble(symbol = "dot", colour = col_quartet,
+                        text = c("Main topology (q1)", "First alternative (q2)", "Second alternative (q3)"))
+  key <- bind_rows(quartet_key, key)
+}
+key <- key |>
+  mutate(symbol_width = ifelse(symbol == "line", 0.2, 0.1),
+         item_width = symbol_width + 0.05 + vapply(text, label_width_in, 0, size_pt = key_pt),
+         gap_after = ifelse(lead(symbol) != symbol, 0.3, 0.18))
+key_width <- sum(key$item_width) + sum(key$gap_after, na.rm = TRUE)
+
+# the key sits between the titles if it fits there, otherwise in a row below the trees
+title_widths <- vapply(titles, label_width_in, 0, size_pt = tip_pt)
+key_start    <- (total_width - key_width) / 2
+key_below    <- key_start < title_widths[1] + 0.25 ||
+  key_start + key_width > total_width - title_widths[2] - 0.25
+if (key_below) key_start <- 0
+
+title_y <- if (key_below && right_phylogram) n_tips + 1.35 else n_tips + 1
+key <- key |>
+  mutate(x = key_start + cumsum(lag(item_width + gap_after, default = 0)),
+         y = if (key_below) 0.1 else n_tips + 1)
+
+fig <- fig +
+  annotate("text", x = c(0, total_width), y = title_y, label = titles, hjust = c(0, 1), vjust = 0.5,
+           size = tip_pt / .pt, fontface = "bold", colour = ink) +
+  geom_segment(data = filter(key, symbol == "line"), aes(x = x, xend = x + symbol_width, y = y, yend = y),
+               colour = col_discord, linewidth = 0.6) +
+  geom_point(data = filter(key, symbol == "dot"), aes(x + symbol_width / 2, y, fill = colour),
+             shape = 21, size = 2.6, stroke = 0.3, colour = ink) +
+  scale_fill_identity() +
+  geom_text(data = key, aes(x + symbol_width + 0.05, y, label = text), hjust = 0, size = key_pt / .pt,
+            colour = ink)
+
+## ---- quartet pies on the left tree
+
+if (left_pies) {
+  pies <- left_nodes |>
+    filter(!isTip) |>
     mutate(q1 = astral_value(label, "q1"), q2 = astral_value(label, "q2"), q3 = astral_value(label, "q3")) |>
     filter(!is.na(q1))
   for (i in seq_len(nrow(pies))) {
-    xi <- to_left(pies$x[i], d1)
-    fig <- fig + annotation_custom(pie_grob(unlist(pies[i, c("q1", "q2", "q3")]), r_mm = r_mm),
-                                   xmin = xi - 0.5, xmax = xi + 0.5, ymin = pies$y[i] - 1, ymax = pies$y[i] + 1)
+    node <- pies[i, ]
+    fig <- fig + annotation_custom(pie_grob(c(node$q1, node$q2, node$q3), r_mm = pie_radius_mm),
+                                   xmin = node$x_in - 0.5, xmax = node$x_in + 0.5,
+                                   ymin = node$y - 1, ymax = node$y + 1)
   }
 }
 
-if (right_phylo) {
-  og <- d2 |> filter(label == outgroup)
-  fig <- fig + break_mark((to_right(d2$x[d2$node == og$parent], d2) + to_right(og$x, d2)) / 2, og$y,
-                          1, 1 / tree_tip_h)
-  # scale bar: under the right title, right-aligned, label to its left (with the bottom key row); otherwise
-  # between the outgroup row and the row above it
-  sb <- 0.005; sb_in <- sb / max(d2$x) * tw2
-  xr <- if (key_row) W else W - 0.25; sy <- if (key_row) n + 0.65 else 1.45
-  fig <- fig +
-    annotate("segment", x = xr - sb_in, xend = xr, y = sy, yend = sy, colour = ink, linewidth = 0.45) +
-    if (key_row) annotate("text", x = xr - sb_in - 0.05, y = sy, label = paste(sb, "substitutions/site"),
-                          hjust = 1, vjust = 0.5, size = key_pt / .pt, colour = ink)
-    else annotate("text", x = xr, y = sy, label = paste(sb, "substitutions/site"), hjust = 1, vjust = -0.9,
-                  size = node_pt / .pt, colour = ink)
-}
-w <- W + 0.06 + 8 / 72; h <- tree_height(n + 1) + (if (key_row) 0.9 * tree_tip_h else 0) + (title_y - n - 1) * tree_tip_h
-save_fig(fig, prefix, w, h)
-saveRDS(list(plot = fig, width = w, height = h), paste0(prefix, ".rds"))
+## ---- break mark and scale bar of the right phylogram
 
-## values behind the figure: clades in one tree only, and the Robinson-Foulds distance
-rf <- dist.topo(unroot(t1), unroot(t2), method = "PH85")[1]   # unrooted Robinson-Foulds: splits differing
-rf_norm <- rf / (2 * (n - 3))
-bind_rows(d1 |> filter(discordant) |> transmute(tree = "ASTRAL-IV", clade, support = sup),
-          d2 |> filter(discordant) |> transmute(tree = "Concatenated ML", clade, support = sup)) |>
-  mutate(clade = vapply(strsplit(clade, ","), function(x) paste(tree_tip_label(x), collapse = ", "), "")) |>
+if (right_phylogram) {
+  outgroup_tip <- right_nodes |> filter(label == outgroup)
+  parent_x     <- right_nodes$x_in[right_nodes$node == outgroup_tip$parent]
+  fig <- fig + break_mark((parent_x + outgroup_tip$x_in) / 2, outgroup_tip$y, 1, 1 / tree_tip_h)
+
+  bar_length <- scale_length / right_depth * right_width
+  bar_text   <- paste(scale_length, "substitutions/site")
+  if (key_below) {
+    bar_end <- total_width
+    bar_y   <- n_tips + 0.65
+    bar_label <- annotate("text", x = bar_end - bar_length - 0.05, y = bar_y, label = bar_text,
+                          hjust = 1, vjust = 0.5, size = key_pt / .pt, colour = ink)
+  } else {
+    bar_end <- total_width - 0.25
+    bar_y   <- 1.45
+    bar_label <- annotate("text", x = bar_end, y = bar_y, label = bar_text,
+                          hjust = 1, vjust = -0.9, size = node_pt / .pt, colour = ink)
+  }
+  fig <- fig +
+    annotate("segment", x = bar_end - bar_length, xend = bar_end, y = bar_y, yend = bar_y,
+             colour = ink, linewidth = 0.45) +
+    bar_label
+}
+
+## ---- output
+
+fig_width  <- total_width + 0.06 + 8 / 72
+extra_rows <- title_y - n_tips - 1 + (if (key_below) 0.9 else 0)
+fig_height <- tree_height(n_tips + 1) + extra_rows * tree_tip_h
+save_fig(fig, prefix, fig_width, fig_height)
+saveRDS(list(plot = fig, width = fig_width, height = fig_height), paste0(prefix, ".rds"))
+
+pretty_clade <- function(clade) paste(tree_tip_label(strsplit(clade, ",")[[1]]), collapse = ", ")
+bind_rows(left_nodes  |> filter(discordant) |> transmute(tree = titles[1], clade, support),
+          right_nodes |> filter(discordant) |> transmute(tree = titles[2], clade, support)) |>
+  mutate(clade = vapply(clade, pretty_clade, "")) |>
   write_tsv(paste0(prefix, ".discordant.tsv"))
-write_tsv(tibble(splits_differing = rf, splits_total = 2 * (n - 3), normalised_RF = round(rf_norm, 4)),
-          paste0(prefix, ".rf.tsv"))
+
+splits_differing <- dist.topo(unroot(left), unroot(right), method = "PH85")[1]
+splits_total     <- 2 * (n_tips - 3)
+tibble(splits_differing, splits_total, normalised_RF = round(splits_differing / splits_total, 4)) |>
+  write_tsv(paste0(prefix, ".rf.tsv"))
