@@ -48,4 +48,35 @@ results/Porites_sp_v1_2/
 └── pipeline_info/      run reports
 ```
 
-Manuscript figures: `plots/run_all.sh` (composites: `shared/scripts/make_composites.R`). Tool versions and settings of each step: [docs/pipeline.md](docs/pipeline.md).
+## Figures
+
+One script per figure, for the `large` taxon set (for `small`, replace `large` everywhere). Each writes PDF, PNG,
+a TSV of the plotted values and an `.rds` panel.
+
+```bash
+cd species_tree/plots
+mkdir -p astral_quartets tanglegram concat_phylogram
+OG=Amuricata_GCA_036669905.1
+ASTRAL=../results/Porites_sp_v1_2/06_astral/large/large_astral.tre
+CONCAT=../results/Porites_sp_v1_2/04_concat/large/large_concat.treefile
+Rscript scripts/astral_quartets.R  $ASTRAL $OG         astral_quartets/astral_quartets_large     # quartet support
+Rscript scripts/tanglegram.R       $ASTRAL $CONCAT $OG tanglegram/tanglegram_large               # ASTRAL-IV vs concatenated tree
+Rscript scripts/concat_phylogram.R $CONCAT $OG         concat_phylogram/concat_phylogram_large   # concatenated ML tree
+```
+
+Multi-panel figures: `shared/scripts/make_composites.R`, after these (see the [root README](../README.md)).
+
+## Tools and settings
+
+| Step | Tool | Settings |
+| --- | --- | --- |
+| download | ncbi-datasets-cli 18.39.0 | genome FASTA of each accession |
+| `01_busco` | BUSCO 6.1.0 | genome mode, anthozoa_odb12, offline |
+| `02_loci` | `bin/shared_loci.py` | loci complete and single-copy in every genome of the set; protein sequences |
+| `03_alignments` | MAFFT 7.526, trimAl 1.5.1 | `--auto`; `-automated1` |
+| `04_concat` | AMAS 1.0, IQ-TREE 3.1.3 | one partition per locus; `-m MFP -bb 1000 -alrt 1000` |
+| `05_gene_trees` | IQ-TREE 3.1.3 | one tree per locus (`-S`), `-m MFP` |
+| `06_astral` | ASTRAL-IV (ASTER 1.25) | `-u 2 --root <outgroup>`, unconstrained |
+| `07_plots` | R 4.5.2: ape 5.8-1, phytools 2.5-2, phangorn 2.12.1 | quartet support, tanglegram, normalised RF |
+
+The BUSCO lineage dataset must be in `../data/busco_downloads` (`busco_download_path`).
