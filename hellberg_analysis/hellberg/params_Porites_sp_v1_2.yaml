@@ -1,5 +1,5 @@
-# Hellberg et al. 2016 side run of the release assembly. Launch from this folder (hellberg_analysis/hellberg/), which keeps
-# this pipeline's .nextflow/, work/ and results/ apart from the markers and ezRAD runs:
+# Hellberg et al. 2016 analysis of the release assembly. Launch from this folder (hellberg_analysis/hellberg/), which keeps
+# this pipeline's .nextflow/, work/ and results/ together:
 #   nextflow run ../main.nf -params-file params_Porites_sp_v1_2.yaml
 # Paths are relative to this folder; ../../data/ holds links (see ../../data/README.md).
 name: Porites_sp_indonesia

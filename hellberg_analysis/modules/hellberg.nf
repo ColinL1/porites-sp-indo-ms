@@ -55,7 +55,7 @@ process RAXML_NG {
     og=\$(cat ${outgroup})
     raxml-ng --all --msa ${aln} --model ${params.hellberg_model} --bs-trees ${params.hellberg_bootstraps} \\
         --seed ${params.seed} --threads ${task.cpus} --prefix ${locus} \${og:+--outgroup \$og}
-    # the tree with bootstrap support, named as the IQ-TREE trees of main_markers.nf for the plot script
+    # the tree with bootstrap support, under the name the plot script expects
     cp ${locus}.raxml.support ${locus}.treefile
     """
 }

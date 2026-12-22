@@ -1,8 +1,8 @@
-// Side run to archive/main_markers.nf: the analysis of Hellberg et al. 2016 (J. Biogeogr. 43:2147) with the target added.
+// The analysis of Hellberg et al. 2016 (J. Biogeogr. 43:2147) with the target added.
 // Their five single-copy nuclear markers (ATPsb, An1, MM32, MM100, MM271) and only their GenBank sequences;
 // alignment with PRANK, ML gene trees (RAxML-NG) rooted on P. lichen + P. randalli, POFAD distances between
 // individuals (both alleles of each, simple indel coding) and their NeighborNet: does the target sit apart
-// from the clusters of the named species? The reference, locus and allele steps are those of archive/main_markers.nf.
+// from the clusters of the named species?
 //
 //   cd hellberg && nextflow run ../main.nf -params-file params_Porites_sp_v1_2.yaml
 //

@@ -1,5 +1,4 @@
-// modules/phylo.nf -- Where the target falls in each gene tree (TREE_SUMMARY; the full module with MAFFT, trimAl and
-// IQ-TREE is in archive/modules/phylo.nf, main_markers.nf).
+// modules/phylo.nf -- Where the target falls in each gene tree (TREE_SUMMARY).
 
 process TREE_SUMMARY {
     tag "${locus}"

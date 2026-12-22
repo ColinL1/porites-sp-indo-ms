@@ -1,7 +1,8 @@
 #!/usr/bin/env Rscript
 # Analysis plots of the marker trees (adapted from ../species_tree/bin/plot_trees.R): ape/phangorn, PDF and
 # 300 dpi PNG, the new assembly in purple.
-#   gene_tree_<locus>     IQ-TREE gene tree, midpoint-rooted; tips coloured by species, UFBoot >= 70 shown
+#   gene_tree_<locus>     gene tree, rooted on TREE_OUTGROUP (else midpoint); tips coloured by species, support >= 70 shown
+# optional, not used by main.nf (NONE):
 #   concat_tree           partitioned ML tree of the concatenated BPP loci (one tip per individual)
 #   bpp_species_trees     best BPP A11 model of each replicate as a cladogram (merged species joined by +)
 # usage: plot_marker_trees.R <name> <references.tsv> <concat.treefile|NONE> <bpp_species_trees.tsv|NONE>

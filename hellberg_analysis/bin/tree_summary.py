@@ -4,7 +4,7 @@
  - distances: p-distance of each target sequence to every reference sequence (columns where both are
    A/C/G/T); per species: minimum and mean -> <locus>.distances.tsv
  - placement: per target sequence, the species of the reference tips in the smallest clade that holds
-   it and at least one reference (midpoint-rooted tree), with that clade's UFBoot support
+   it and at least one reference (midpoint-rooted tree), with that clade's bootstrap support
    -> one row per target sequence in <locus>.placement.tsv
 """
 import argparse, collections, csv
