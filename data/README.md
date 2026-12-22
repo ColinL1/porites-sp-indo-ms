@@ -1,23 +1,13 @@
-# data/ (not tracked)
+# Data
 
-Links to inputs that live outside this repo. Everything here is ignored by git; recreate the links on a new machine.
+Inputs kept outside git. Place or link them here:
 
-| Link | Target | Used by |
+| Name | Content | Used by |
 | --- | --- | --- |
-| `results_v1.2` | `../genome-assembly-annotation/results_v1.2` -> `GenomeMaker/results_v1.2` | all |
-| `GenomeMaker` | clone of the pipeline repo | `comparison/` (database paths in `params/Porites_sp_v1_2.yaml` only) |
-| `interproscan_data` | InterProScan 5.73-104.0 `data/` folder | `comparison/` (`params/Porites_sp_v1_2.yaml`) |
-| `ont_reads.fastq.gz` | ONT reads of the sequenced individual, Porechop-trimmed (raw reads: SRA SRR41887536) | `introgression/`, `hellberg_analysis/` |
-| `busco_downloads/` | offline BUSCO lineage datasets (anthozoa_odb12) | `species_tree/` |
+| `results_v1.2` | GenomeMaker results of the assembly | all |
+| `ont_reads.fastq.gz` | Nanopore reads (SRA SRR41887536), trimmed with Porechop | introgression, hellberg_analysis |
+| `busco_downloads/` | BUSCO lineage `anthozoa_odb12` | species_tree |
+| `GenomeMaker` | clone of [GenomeMaker](https://github.com/ColinL1/GenomeMaker) with its databases in `config/` | comparison |
+| `interproscan_data/` | data of InterProScan 5.73-104.0 | comparison |
 
-Files of `results_v1.2` that the analyses read (all in `release_curation/Porites_sp_v1.2/`):
-`genome/Porites_sp._Indonesia_ID_GA_Por_15.scaffolds.fa` (all), `genome/...scaffolds.agp` (introgression),
-`mitogenome/mitogenome.fasta` (introgression, hellberg_analysis) and
-`annotation/Porites_sp._Indonesia_ID_GA_Por_15.gff3` (comparison, hellberg_analysis).
-
-The reference genomes are not linked here: the pipelines download them from NCBI by accession.
-
-```bash
-ln -s ../genome-assembly-annotation/results_v1.2 data/results_v1.2
-ln -s <path>/GenomeMaker data/GenomeMaker
-```
+The pipelines download the reference genomes from NCBI.

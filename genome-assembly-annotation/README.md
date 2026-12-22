@@ -1,17 +1,36 @@
 # Genome assembly and annotation
 
-The genome was assembled and annotated with [GenomeMaker](https://github.com/ColinL1/GenomeMaker) (a
-separate repository). This folder holds the run config (`porites_binac2.config`) and the manuscript figures
-and tables of the assembly and annotation; `results_v1.2` links to the pipeline's results (not tracked).
+The genome was assembled and annotated with [GenomeMaker](https://github.com/ColinL1/GenomeMaker). This folder holds the
+settings of that run ([porites_binac2.config](porites_binac2.config)) and the figure scripts.
+
+```mermaid
+flowchart LR
+    subgraph inputs [Inputs]
+        direction TB
+        ont["Nanopore reads"]
+        rna["RNA-seq reads"]
+    end
+    subgraph pipeline [GenomeMaker]
+        direction TB
+        assembly["Assembly"]
+        annotation["Annotation"]
+        release["Release curation"]
+    end
+    subgraph figures [Figures]
+        direction TB
+        asm["K-mer spectrum, snail plot, blob plot"]
+        genes["Gene support, OMArk"]
+        maps["Circular maps"]
+    end
+    inputs --> pipeline --> figures
+```
 
 ## Figures
 
-One script per figure, on the GenomeMaker results. The environment or container of each script is in its header;
-the BlobToolKit and OMArk scripts take their container image from `BTK_IMG` and `OMARK_IMG`.
+Link the GenomeMaker results first: `ln -s <path>/GenomeMaker/results_v1.2 results_v1.2`
 
 ```bash
-ln -s <path>/GenomeMaker/results_v1.2 genome-assembly-annotation/results_v1.2
-cd genome-assembly-annotation/plots
+cd plots
 mkdir -p data kmer_spectrum btk gene_support supplement annotation_qc mitogenome genome_circos
 RES=../results_v1.2
 REL=$RES/release_curation/Porites_sp_v1.2
@@ -44,18 +63,3 @@ Rscript scripts/genomescope_curves.R $KMER_HIST kmer_spectrum/genomescope_all_re
 Rscript scripts/genomescope_supplement.R kmer_spectrum/genomescope_all_reads_v1.1_wide/transformed_linear_plot.png \
   supplement/genomescope 5.5
 ```
-
-## Outputs
-
-```text
-plots/
-├── kmer_spectrum/   GenomeScope2 k-mer spectrum (assembly figure, composite_1c)
-├── btk/             snail plot (BlobToolKit; every assembly figure version, and standalone)
-├── gene_support/    annotation figure: gene-model support, OMArk
-├── supplement/      blob plot before contamination filtering
-├── mitogenome/      circular map of the mitogenome
-└── genome_circos/   circular overview of the genome
-```
-
-The assembly figure (candidate versions composite_1a, 1b, 1c) is built in `shared/` by
-`shared/scripts/make_composites.R`.
