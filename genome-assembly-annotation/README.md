@@ -1,7 +1,7 @@
 # Genome assembly and annotation
 
 The genome was assembled and annotated with [GenomeMaker](https://github.com/ColinL1/GenomeMaker). This folder holds the
-settings of that run ([porites_binac2.config](porites_binac2.config)) and the figure scripts.
+settings of that run and the figure scripts.
 
 ```mermaid
 flowchart LR
@@ -24,6 +24,19 @@ flowchart LR
     end
     inputs --> pipeline --> figures
 ```
+
+## Run settings
+
+To repeat the run, copy the files of [conf/](conf/) to `conf/` of GenomeMaker. The two files of the GenBank
+submission named in the settings (`ncbi_sbt`, `ncbi_cmt`) are not included.
+
+| File | Content |
+| --- | --- |
+| [porites_binac2.config](conf/porites_binac2.config) | settings |
+| [porites_screen_decisions_v1.2.tsv](conf/porites_screen_decisions_v1.2.tsv) | sequences flagged by the contamination screen: excluded, trimmed or kept by hand |
+| [porites_transcript_edits_v1.2.tsv](conf/porites_transcript_edits_v1.2.tsv) | transcripts dropped or corrected by hand |
+| [porites_product_draft_v1.2.tsv](conf/porites_product_draft_v1.2.tsv) | product names set by hand |
+| [porites_uniprot_cache_2026_04.json](conf/porites_uniprot_cache_2026_04.json) | UniProt lookup (release 2026_04) for the other product names |
 
 ## Figures
 

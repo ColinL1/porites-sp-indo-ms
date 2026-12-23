@@ -1,0 +1,91 @@
+seq	start	end	decision	reason
+tig00028202_1	1	5093	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030782_1	1	1943	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00031263_1	1	6795	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028304_1	1	4881	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028217_1	1	3715	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00051020_1	1	16718	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026327_1	1	6262	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027303_1	1	5168	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027893_1	1	9701	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027746_1	1	10443	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026015_1	1	10208	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00023569_1	1	2340	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00052003_1	1	1995	trim	FCS-GX REVIEW alveolates on bases 1-1995 of 29854 bp (Breviolum minutum), rest without hit; trimmed
+tig00010037_1	1	13401	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00062923_1	1	2361	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027245_1	1	12118	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026958_1	1	21170	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030771_1	1	4523	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00063233_1	1	1511	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027038_1	1	2964	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00031296_1	1	1385	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028271_1	1	4637	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028935_1	1	4350	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00029144_1	1	1319	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027839_1	1	8730	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027639_1	1	3309	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027428_1	1	4662	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028017_1	1	5780	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00024153_1	1	33793	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00051021_1	1	19227	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00020557_1	1	2636	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00034194_1	1	6542	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030930_1	1	2965	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028016_1	1	8762	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00032104_1	1	2320	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028904_1	1	4134	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00029232_1	1	5564	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00061338_1	1	2578	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030658_1	1	2184	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00063897_1	1	5958	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00063234_1	1	1310	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027984_1	1	6074	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028908_1	1	3785	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00022299_1	1	3330	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00025296_1	1	38708	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00032457_1	1	1871	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00053458_1	1	13143	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00031178_1	1	6580	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026581_1	1	4958	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00024453_1	1	2382	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00029532_1	1	2483	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028860_1	1	3056	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030057_1	1	2004	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027520_1	1	8674	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00033388_1	1	2483	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00051016_1	1	20014	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026337_1	1	9643	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028067_1	1	7783	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00027776_1	1	9098	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00051014_1	1	30709	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028092_1	1	2775	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026376_1	1	6071	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00033531_1	1	3426	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00030098_1	1	2793	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026524_1	1	3907	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028083_1	1	4712	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00064017_1	1	9034	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00031520_1	1	9803	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028762_1	1	4072	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00026889_1	1	9048	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00064065_1	1	35738	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00028180_1	1	5712	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00029147_1	1	4386	exclude	FCS-GX REVIEW alveolates over the whole contig; excluded
+tig00033896_1	2454	2472	trim	VecScreen Moderate 19 bp, 24 bp from the contig end; trimmed to the end
+tig00061987_1	7534	7561	keep	internal VecScreen Moderate 28 bp, FCS-adaptor clean; kept
+tig00039390_1	1	19	trim	VecScreen Moderate 19 bp, 0 bp from the contig end; trimmed to the end
+tig00062152_1	22	40	trim	VecScreen Moderate 19 bp, 21 bp from the contig end; trimmed to the end
+tig00037439_1	6429	6453	keep	internal VecScreen Moderate 25 bp, FCS-adaptor clean; kept
+tig00053922_1	5	23	trim	VecScreen Moderate 19 bp, 4 bp from the contig end; trimmed to the end
+tig00008223_1	15025	15044	trim	VecScreen Moderate 20 bp, 10 bp from the contig end; trimmed to the end
+tig00040228_1	3061	3086	keep	internal VecScreen Moderate 26 bp, FCS-adaptor clean; kept
+tig00012793_1	8527	8545	trim	VecScreen Moderate 19 bp, 0 bp from the contig end; trimmed to the end
+tig00034517_1	2101	2125	keep	internal VecScreen Moderate 25 bp, FCS-adaptor clean; kept
+tig00062942_1	4244	4262	trim	VecScreen Moderate 19 bp, 13 bp from the contig end; trimmed to the end
+tig00057033_1	19	37	trim	VecScreen Moderate 19 bp, 18 bp from the contig end; trimmed to the end
+tig00013424_1	7430	7449	trim	VecScreen Moderate 20 bp, 6 bp from the contig end; trimmed to the end
+tig00056185_1	25878	25902	keep	internal VecScreen Moderate 25 bp, FCS-adaptor clean; kept
+tig00045314_1	7383	7427	keep	internal VecScreen Moderate 45 bp, FCS-adaptor clean; kept
+tig00040318_1	19048	19072	keep	internal VecScreen Moderate 25 bp, FCS-adaptor clean; kept
+tig00056831_1	15913	15931	trim	VecScreen Moderate 19 bp, 24 bp from the contig end; trimmed to the end

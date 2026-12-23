@@ -31,7 +31,7 @@ data/*
 genome-assembly-annotation/*
 genome-assembly-annotation/plots/
 !genome-assembly-annotation/README.md
-!genome-assembly-annotation/porites_binac2.config
+!genome-assembly-annotation/conf/
 
 # ---- genomic and sequencing data ----
 *.fa

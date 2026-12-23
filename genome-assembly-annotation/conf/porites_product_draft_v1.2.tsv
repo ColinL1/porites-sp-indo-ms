@@ -1,0 +1,20 @@
+# symbol	product	current_product	notes
+THAP2	THAP domain-containing protein 2	Zinc finger domain in CG10631, C	UniProt Q9H0W7; eggNOG description
+ICE1	Little elongation complex subunit 1	KIAA0947-like	UniProt Q9Y2F5; eggNOG description
+FBLN1	Fibulin-1	Incorporated into fibronectin-containing matrix fibers	UniProt P23142; eggNOG description
+OPA1	Dynamin-like GTPase OPA1, mitochondrial	Dynamin-like 120 kDa protein, mitochondrial	UniProt O60313; outdated name
+VCPIP1	Deubiquitinating protein VCPIP1	Deubiquitinating protein VCIP135	UniProt Q96JH7; outdated name
+CLEC17A	C-type lectin domain family 17, member A	CD209 antigen-like protein	UniProt Q6ZS10; different protein's name
+Ifggb1	Interferon-inducible GTPase 5-like	Interferon-inducible GTPase 5-like	no reviewed UniProt entry; funannotate name kept
+LYSC4	C-Type Lysozyme	C-Type Lysozyme	no reviewed UniProt entry; funannotate name kept
+irk-2	Inward rectifier potassium channel	Inward rectifier potassium channel	no reviewed UniProt entry; funannotate name kept
+Nxpe5	Neurexophilin	Neurexophilin	no reviewed UniProt entry; funannotate name kept
+GHOX7	Homeobox protein GHOX-7	Homeobox protein GHOX-7	no reviewed UniProt entry; funannotate name kept
+Pgr15l	G-protein coupled receptor	G-protein coupled receptor	no reviewed UniProt entry; funannotate name kept
+PAR5	14-3-3-like protein 1	14-3-3-like protein 1	no reviewed UniProt entry; funannotate name kept
+STO2	Stomatin-2	Stomatin-2	no reviewed UniProt entry; funannotate name kept
+swt-4	Sugar transporter	Sugar transporter	no reviewed UniProt entry; funannotate name kept
+Myo20	Myosin	Myosin	no reviewed UniProt entry; funannotate name kept
+GPRNPR2	Olfactory receptor	Olfactory receptor	no reviewed UniProt entry; funannotate name kept
+BOLA2B	BolA-like protein	BolA-like protein	no reviewed UniProt entry; funannotate name kept
+MFSD13B	MFS/sugar transport protein	MFS/sugar transport protein	no reviewed UniProt entry; funannotate name kept
