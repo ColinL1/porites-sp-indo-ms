@@ -63,7 +63,7 @@ the main text are made with the commands in [shared/README.md](shared/README.md)
 
 | | File | Made from |
 | --- | --- | --- |
-| Figure 1 | `shared/figures/Figure_1_genome_assembly` | genome-assembly-annotation |
+| Figure 1 | `shared/figures/Figure_1_genome_assembly` | [colony photo](static/photos/Porites_sp_indonesia_colony_ID_GA_Por_15_P9073419.jpg) (A), genome-assembly-annotation (B) |
 | Figure 2 | `shared/figures/Figure_2_phylogeny` | hellberg_analysis (A), species_tree (B) |
 | Figure 3 | `shared/figures/Figure_3_introgression` | introgression |
 | Table 1 | `shared/tables/Table_1_assembly` | genome-assembly-annotation |

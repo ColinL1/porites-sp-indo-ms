@@ -41,13 +41,13 @@ need <- function(...) {
 ## ---- Figure 1: genome assembly
 
 assembly_figure <- "shared/scripts/figures/genome_assembly.R"
-photo   <- "data/20230907_ID_GA_Por_15_P9073419 (1).jpeg"
+photo   <- "static/photos/Porites_sp_indonesia_colony_ID_GA_Por_15_P9073419.jpg"
 snail   <- file.path(assembly_plots, "btk/snail.png")
 kmer    <- file.path(assembly_plots, "kmer_spectrum/genomescope_all_reads_v1.1_noheader/transformed_linear_plot.png")
 network <- file.path(hellberg_plots, "pofad_network/pofad_network_all.rds")
 need(photo, snail, kmer, network)
 
-run(assembly_figure, "photo",   shQuote(photo), snail, main("Figure_1_genome_assembly"))
+run(assembly_figure, "photo",   photo, snail, main("Figure_1_genome_assembly"))
 run(assembly_figure, "network", snail, network,        other("genome_assembly_snail_network"))
 run(assembly_figure, "kmer",    kmer, "none", snail,   other("genome_assembly_kmer_snail"))
 

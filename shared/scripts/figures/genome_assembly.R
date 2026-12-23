@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Two assembly panels side by side at equal height: colony photo, k-mer spectrum or POFAD network with the snail plot.
-# usage: genome_assembly.R photo   <photo.jpeg> <snail.png> <out prefix>
+# usage: genome_assembly.R photo   <photo.jpg> <snail.png> <out prefix>
 #        genome_assembly.R network <snail.png> <network.rds> <out prefix>
 #        genome_assembly.R kmer    <genomescope plot.png> <plot.title.txt | none> <snail.png> <out prefix>
 # env: porites-sp-indo-ms
@@ -31,11 +31,12 @@ raster_panel <- function(img, tag, pad = 0) {
     tag_theme
 }
 
-# square crop around the colony, scaled to 450 dpi
+# square crop around the colony, scaled to 450 dpi; the black point at 30 of 255 removes the haze
 photo_panel <- function(file, side, tag) {
   photo <- magick::image_read(file) |>
     magick::image_crop("2600x2600+933+0") |>
-    magick::image_scale(as.character(round(side * 450)))
+    magick::image_scale(as.character(round(side * 450))) |>
+    magick::image_level(black_point = 100 * 30 / 255)
   raster_panel(as.raster(photo), tag, pad = 0.025)
 }
 
