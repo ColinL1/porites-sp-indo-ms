@@ -41,15 +41,65 @@ The genomes are listed in the params file. Phobius needs a licence and is instal
 
 ## Figures
 
+Run the pipeline first. Then create the [environment](../shared/environment.yml) (once) and activate it:
+
 ```bash
-cd plots
-mkdir -p data go_enrichment genome_stats orthology domains functional_categories
-curl -sSfL -o data/go_2024-11-03.obo https://release.geneontology.org/2024-11-03/ontology/go.obo
-FC=../results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare
-Rscript scripts/genome_stats.R          $FC genome_stats/genome_stats                                     # assembly and annotation table
-Rscript scripts/orthology_upset.R       $FC orthology/orthology_upset                                     # shared orthogroups
-Rscript scripts/go_enrichment.R         $FC go_enrichment/go_enrichment data/go_2024-11-03.obo            # GO enrichment
-Rscript scripts/functional_categories.R $FC functional_categories/functional_categories                   # COG, CAZy, MEROPS, TFs
-Rscript scripts/domain_counts.R $FC/pfam/pfam.results.csv             domains/pfam_domains                # Pfam domains
-Rscript scripts/domain_counts.R $FC/interpro/interproscan.results.csv domains/interpro_domains            # InterPro domains
+conda env create -f ../shared/environment.yml
+conda activate porites-sp-indo-ms
 ```
+
+Each command below makes one figure. Run them from this folder.
+
+### Assembly and annotation statistics
+
+A table, as TSV and Markdown.
+
+```bash
+Rscript plots/scripts/genome_stats.R
+```
+
+Result: `plots/genome_stats/genome_stats_table.tsv` and `.md`
+
+### Shared orthogroups
+
+```bash
+Rscript plots/scripts/orthology_upset.R
+```
+
+Result: `plots/orthology/orthology_upset.png` and `.pdf`
+
+### GO enrichment
+
+Downloads the GO release of 2024-11-03.
+
+```bash
+Rscript plots/scripts/go_enrichment.R
+```
+
+Result: `plots/go_enrichment/go_enrichment.png` and `.pdf`
+
+### Functional categories
+
+COG, CAZy, MEROPS, secreted proteins and transcription factors.
+
+```bash
+Rscript plots/scripts/functional_categories.R
+```
+
+Result: `plots/functional_categories/functional_categories.png` and `.pdf`
+
+### Pfam domains
+
+```bash
+Rscript plots/scripts/domain_counts.R pfam
+```
+
+Result: `plots/domains/pfam_domains.png` and `.pdf`
+
+### InterPro domains
+
+```bash
+Rscript plots/scripts/domain_counts.R interpro
+```
+
+Result: `plots/domains/interpro_domains.png` and `.pdf`

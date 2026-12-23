@@ -38,13 +38,40 @@ The genomes are listed in `genomes.tsv`, by NCBI accession or FASTA path.
 
 ## Figures
 
-```bash
-cd plots && mkdir -p astral_quartets tanglegram concat_phylogram
-OUTGROUP=Amuricata_GCA_036669905.1
-ASTRAL=../results/Porites_sp_v1_2/06_astral/large/large_astral.tre
-CONCAT=../results/Porites_sp_v1_2/04_concat/large/large_concat.treefile
+Run the pipeline first. Then create the [environment](../shared/environment.yml) (once) and activate it:
 
-Rscript scripts/astral_quartets.R  $ASTRAL $OUTGROUP         astral_quartets/astral_quartets_large
-Rscript scripts/concat_phylogram.R $CONCAT $OUTGROUP         concat_phylogram/concat_phylogram_large
-Rscript scripts/tanglegram.R       $ASTRAL $CONCAT $OUTGROUP tanglegram/tanglegram_large
+```bash
+conda env create -f ../shared/environment.yml
+conda activate porites-sp-indo-ms
 ```
+
+Each command below makes one figure. Run them from this folder.
+
+### Both trees face to face
+
+The ASTRAL species tree against the concatenated tree.
+
+```bash
+Rscript plots/scripts/tanglegram.R
+```
+
+Result: `plots/tanglegram/tanglegram_large.png` and `.pdf`
+
+### Species tree with quartet support
+
+```bash
+Rscript plots/scripts/astral_quartets.R
+```
+
+Result: `plots/astral_quartets/astral_quartets_large.png` and `.pdf`
+
+### Concatenated tree
+
+```bash
+Rscript plots/scripts/concat_phylogram.R
+```
+
+Result: `plots/concat_phylogram/concat_phylogram_large.png` and `.pdf`
+
+The figures show the `large` taxon set. Add `small` to a command for the other one, for example
+`Rscript plots/scripts/tanglegram.R small`.

@@ -9,7 +9,7 @@ shared/
 │   ├── figures/              multi-panel figures: make_figures.R runs the others
 │   ├── tables/               tables from TSV to Word
 │   └── supplementary_data/   Supplementary Data S1 to S9
-├── envs/                     conda environments; each script names its own in the header
+├── environment.yml           conda environment of all figures and tables
 ├── fonts/                    PP Mori (not in git, see below)
 ├── figures/                  output: Figures 1 to 3 (not in git)
 │   ├── panels/               panels made only for these figures
@@ -17,7 +17,12 @@ shared/
 └── tables/                   output: Tables 1 and 2 in Word, all tables as TSV (not in git)
 ```
 
-Run all commands from the repository root.
+Run all commands from the repository root, in this environment:
+
+```bash
+conda env create -f shared/environment.yml   # once
+conda activate porites-sp-indo-ms
+```
 
 ## Figures
 
@@ -30,11 +35,11 @@ Rscript shared/scripts/figures/make_figures.R
 ## Tables
 
 ```bash
-# TSV (r_env_DESeq2)
+# TSV
 Rscript genome-assembly-annotation/plots/scripts/tables.R data/results_v1.2/release_curation/Porites_sp_v1.2 shared/tables
 Rscript introgression/plots/scripts/tests_table.R introgression/results/Porites_sp_v1_2_nf shared/tables
 
-# Word (r_tables)
+# Word
 Rscript shared/scripts/tables/tables_docx.R shared/tables shared/tables/Table_{1,2}_*.tsv
 Rscript shared/scripts/tables/tables_docx.R supplementary/tables shared/tables/Table_S*.tsv
 ```
@@ -44,8 +49,8 @@ Rscript shared/scripts/tables/tables_docx.R supplementary/tables shared/tables/T
 Written to [supplementary/](../supplementary/README.md), together with the Word tables above.
 
 ```bash
-# Data S1 to S9 (Python 3 with openpyxl)
-python3 shared/scripts/supplementary_data/supplementary_data.py data/GenomeMaker supplementary/data
+# Data S1 to S9
+python shared/scripts/supplementary_data/supplementary_data.py data/GenomeMaker supplementary/data
 
 # figures, made with the commands in the README of each analysis
 cp genome-assembly-annotation/plots/supplement/genomescope.png supplementary/figures/Figure_S1_genome_size.png

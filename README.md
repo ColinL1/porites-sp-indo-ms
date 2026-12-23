@@ -53,7 +53,8 @@ You need [Nextflow](https://www.nextflow.io/) 25.10 or later, [Apptainer](https:
 
 1. Put the input data in [data/](data/README.md).
 2. Run the pipeline of an analysis, as described in its README.
-3. Create the conda environments in `shared/envs/` and run the figure commands of that README.
+3. Create the figure environment with `conda env create -f shared/environment.yml` and run the figure commands of that
+   README.
 
 ## Manuscript figures and tables
 

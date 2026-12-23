@@ -51,12 +51,43 @@ In brackets: the folder in `results/Porites_sp_v1_2_nf/`. Tools, settings and th
 
 ## Figures
 
+Run the pipeline first. Then create the [environment](../shared/environment.yml) (once) and activate it:
+
 ```bash
-cd plots
-mkdir -p ancestry_painting twisst pca_admixture mitogenome
-RES=../results/Porites_sp_v1_2_nf
-Rscript scripts/ancestry_painting.R $RES ancestry_painting/ancestry_painting   # ancestry along the genome
-Rscript scripts/twisst.R            $RES twisst/twisst                         # topology weights
-Rscript scripts/pca_admixture.R     $RES pca_admixture/pca_admixture           # PCA and ADMIXTURE
-Rscript scripts/mitogenome.R        $RES mitogenome/mitogenome                 # mitogenome tree
+conda env create -f ../shared/environment.yml
+conda activate porites-sp-indo-ms
 ```
+
+Each command below makes one figure. Run them from this folder.
+
+### Ancestry along the genome (Figure 3A)
+
+```bash
+Rscript plots/scripts/ancestry_painting.R
+```
+
+Result: `plots/ancestry_painting/ancestry_painting.png` and `.pdf`
+
+### Topology weights (Figure 3B, C)
+
+```bash
+Rscript plots/scripts/twisst.R
+```
+
+Result: `plots/twisst/twisst.png` and `.pdf`
+
+### Mitogenome tree (Figure S3)
+
+```bash
+Rscript plots/scripts/mitogenome.R
+```
+
+Result: `plots/mitogenome/mitogenome.png` and `.pdf`
+
+### PCA and ADMIXTURE
+
+```bash
+Rscript plots/scripts/pca_admixture.R
+```
+
+Result: `plots/pca_admixture/pca_admixture.png` and `.pdf`

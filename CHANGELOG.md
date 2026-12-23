@@ -11,7 +11,8 @@ Code used for the analyses in the *Porites* sp. Indonesia genome manuscript (ass
 - [species_tree](species_tree/README.md): single-copy BUSCO orthologs, concatenated maximum likelihood (IQ-TREE) and multispecies coalescent (ASTRAL-IV), rooted on *Acropora muricata*.
 - [introgression](introgression/README.md): phased variants, ancestry painting, D-statistics, topology weighting (Twisst), HyDe, PCA/ADMIXTURE and mitogenome phylogeny.
 - [hellberg_analysis](hellberg_analysis/README.md): analysis based on Hellberg et al. 2016.
-- `shared/scripts/make_composites.R`: builds every multi-panel manuscript figure into `shared/plots/`.
+- [shared](shared/README.md): code of the multi-panel figures, the tables and the supplementary data.
+- [supplementary](supplementary/README.md): supplementary figures, tables and data of the manuscript.
 - Nextflow pipelines run each process in a pinned container (Apptainer).
 
 ### Known limitations

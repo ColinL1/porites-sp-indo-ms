@@ -40,10 +40,21 @@ nextflow run ../main.nf -params-file params_Porites_sp_v1_2.yaml
 
 ## Figure
 
+Run the pipeline first. Then create the [environment](../shared/environment.yml) (once) and activate it:
+
 ```bash
-cd plots
-mkdir -p pofad_network
-POFAD=../hellberg/results/Porites_sp_v1_2/06_pofad/all_loci/all_loci
-Rscript scripts/network_layout.R $POFAD/pofad_standardized.tsv pofad_network/pofad_network_all
-Rscript scripts/pofad_network.R  pofad_network/pofad_network_all $POFAD/pofad_individuals.tsv pofad_network/pofad_network_all
+conda env create -f ../shared/environment.yml
+conda activate porites-sp-indo-ms
 ```
+
+Run the command from this folder.
+
+### Network of the individuals (Figure 2A)
+
+Distances between the new genome and the individuals of Hellberg et al. 2016.
+
+```bash
+Rscript plots/scripts/pofad_network.R
+```
+
+Result: `plots/pofad_network/pofad_network_all.png` and `.pdf`
