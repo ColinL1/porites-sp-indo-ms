@@ -55,6 +55,19 @@ You need [Nextflow](https://www.nextflow.io/) 25.10 or later, [Apptainer](https:
 2. Run the pipeline of an analysis, as described in its README.
 3. Create the conda environments in `shared/envs/` and run the figure commands of that README.
 
+## Manuscript figures
+
+`shared/scripts/make_composites.R` builds the multi-panel figures into `shared/plots/`.
+
+| Figure | File | Panels from |
+| --- | --- | --- |
+| 1 | `shared/plots/composite_1a` | genome-assembly-annotation |
+| 2 | `shared/plots/composite_3d` | hellberg_analysis (A), species_tree (B) |
+| 3 | `shared/plots/composite_4` | introgression |
+| S1 | `genome-assembly-annotation/plots/supplement/genomescope` | genome-assembly-annotation |
+| S2 | `genome-assembly-annotation/plots/mitogenome/mitogenome` | genome-assembly-annotation |
+| S3 | `introgression/plots/mitogenome/mitogenome` | introgression |
+
 ## Citation
 
 Colin L., Forcioli D., Manns H., Seifert A., Himawan M. R., Voolstra C. R. A high-quality reference genome for a previously unrecognised *Porites* lineage from the Indonesian Coral Triangle. Manuscript in preparation.
