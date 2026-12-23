@@ -3,12 +3,13 @@ message: "If you use this software, please cite it as below."
 type: software
 title: "porites-sp-indo-ms: Nextflow pipelines and R analysis for the Porites sp. Indonesia genome assembly, annotation, species tree and introgression"
 abstract: >-
-  Nextflow pipelines and R scripts for the analyses of the Porites sp. Indonesia
-  genome (isolate ID_GA_Por_15): comparative assessment of assembly and annotation
-  quality against published Porites genomes, phylogenetic placement within Porites
-  from single-copy BUSCO orthologs, tests for hybrid origin from P. lobata and
-  P. harrisoni, and placement among the Porites species of Hellberg et al. 2016 from
-  five nuclear markers. The R scripts build the figures, statistics and tables of the manuscript.
+  Code for the analyses in "A high-quality reference genome for a previously unrecognised
+  Porites lineage from the Indonesian Coral Triangle": settings and figures of the genome
+  assembly and annotation, position of the new genome within Porites from single-copy BUSCO
+  proteins, tests for hybrid origin from, or introgression with, P. lobata and P. harrisoni,
+  position among the species of Hellberg et al. 2016 from five nuclear markers, and gene
+  content compared with published Porites genomes. The analyses are Nextflow pipelines; R and
+  Python scripts make the figures, tables and supplementary data of the manuscript.
 authors:
   - family-names: "Colin"
     given-names: "Luigi"
