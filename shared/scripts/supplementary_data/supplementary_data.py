@@ -2,7 +2,7 @@
 """Supplementary Data S1 to S9, as one Excel file and one TSV per table.
 
 usage: supplementary_data.py <GenomeMaker folder> <out folder>
-       (the GenomeMaker folder holds conf/, inputs/ and results_v1.2/)
+       (the GenomeMaker folder holds inputs/ and results_v1.2/)
 env: porites-sp-indo-ms
 """
 import csv
@@ -153,13 +153,6 @@ def removed_by_filters(blobs):
     return rows
 
 
-def decision_text(reason):
-    """reason of a screen decision without author, date and version"""
-    reason = re.sub(r'^owner [\d-]+(?: \([^)]*\))?:\s*', '', reason)
-    reason = re.sub(r'\s*\(v1\.\d[^)]*\)$', '', reason)
-    return re.sub(r'^whole contig, (FCS-GX REVIEW \S+)$', r'\1 over the whole contig; excluded', reason)
-
-
 def manual_curation(blobs):
     screens = os.path.join(results, '03c_screens', 'contigs')
     before  = fasta_lengths(os.path.join(results, '03b_purge_dups', 'length_filter', 'contigs.fasta'))
@@ -170,7 +163,7 @@ def manual_curation(blobs):
                if row['status'] == 'applied' and row['action'] == 'TRIM_END'}
     rows = []
 
-    for decision in read_decisions(os.path.join(genomemaker, 'conf', 'porites_screen_decisions_v1.2.tsv')):
+    for decision in read_decisions(os.path.join(repo, 'genome-assembly-annotation', 'conf', 'porites_screen_decisions_v1.2.tsv')):
         contig, start, end = decision['seq'], decision['start'], decision['end']
         hit, length = review[contig, start, end], before[contig]
         if decision['decision'] == 'exclude':
@@ -184,7 +177,7 @@ def manual_curation(blobs):
         rows.append(dict(contig_id=contig, contig_length=length, step=4, stage='Contamination screen review',
                          tool=hit['source'] + ' + manual review', action=action, range=bases, affected_bp=removed,
                          category=f"{hit['source']} {hit['category']}",
-                         detail=f"flagged {start}..{end}; {hit['detail']}", decision=decision_text(decision['reason']),
+                         detail=f"flagged {start}..{end}; {hit['detail']}", decision=decision['reason'],
                          **blob_columns(blobs, contig)))
 
     with open(os.path.join(release, 'ncbi', 'submission-check', 'Contamination.txt')) as handle:
@@ -300,13 +293,6 @@ refine_actions = {'merge_undone': 'kept separate', 'merge_added': 'merged', 'spl
                   'split_gene_at_cds_gap': 'split', 'split_island_own_gene': 'moved to own gene'}
 
 
-def edit_text(reason):
-    """reason of a transcript edit without version IDs, groups and dates"""
-    reason = re.sub(r'\s*\((?:v1\.\d [^)]*|group \d+|added [\d-]+)\)', '', reason)
-    reason = reason.replace('(ONT, v1.1 g19235)', '(ONT)')
-    return reason.replace('gives the v1.1 g33887.t2 isoform (447 bp)', 'gives a 447 bp isoform')
-
-
 def introns(cds):
     """'a-b,c-d' coding segments -> introns"""
     segments = [tuple(map(int, segment.split('-'))) for segment in cds.split(',')]
@@ -339,7 +325,7 @@ def structure_edits(splits, locus_tags):
         return ';'.join(sorted(set().union(*(final_genes[gene] for gene in name.split(','))))), ''
 
     reasons = {row['transcript']: row['reason'] for row in
-               read_decisions(os.path.join(genomemaker, 'conf', 'porites_transcript_edits_v1.2.tsv'))}
+               read_decisions(os.path.join(repo, 'genome-assembly-annotation', 'conf', 'porites_transcript_edits_v1.2.tsv'))}
     rows = []
     for row in read_table(os.path.join(release, 'qc', 'refine_report.tsv')):
         category, name, detail = row['category'], row['id'], row['detail']
@@ -350,7 +336,7 @@ def structure_edits(splits, locus_tags):
         action = 'replaced CDS' if replaced else refine_actions.get(category, 'removed')
         manual = category.endswith('manual_edit')
         if manual:
-            reason = edit_text(reasons[name])
+            reason = reasons[name]
             detail = f'{changed_intron(detail)}; {reason}' if replaced else reason
         gene, transcript = ('', '') if action == 'removed' else final_ids(name)
         rows.append(dict(curation='manual' if manual else 'automatic', stage=stage, feature=feature, action=action,
@@ -590,8 +576,8 @@ def main():
                manual_curation(blobs)),
         'S3': ('Assembly statistics after each pipeline step',
                'Sequence statistics of the assembly after each pipeline step. Statistics were computed from the FASTA '
-               'file of each step. BUSCO (anthozoa_odb12, n = 3649) and Merqury values are given for the assembly they '
-               'were measured on. NA when the metric was not measured at the step.',
+               'file of each step; GC and soft-masked percentages exclude Ns. BUSCO (anthozoa_odb12, n = 3649) and '
+               'Merqury values are given for the assembly they were measured on. NA when the metric was not measured at the step.',
                assembly_steps()),
         'S4': ('Annotation features removed or edited',
                'Gene models, transcripts, tRNAs, ncRNAs, rRNAs and product names removed or changed between the BRAKER4 '
@@ -614,7 +600,7 @@ def main():
                mitogenomes),
         'S7': ('Porites sp. Indonesia genome chromosome-to-scaffold map',
                'The 14 scaffolds RagTag placed on the 14 chromosomes of Porites lobata (GCA_973946955.1): 413,704,152 bp, '
-               '71.1% of the final assembly.',
+               '71.1% of the final assembly. GC and soft-masked percentages exclude Ns.',
                chromosome_scaffolds()),
         'S8': ('Genomes used in the introgression analyses',
                'Role of each genome: parent1 and parent2, putative parental species; outgroup, used in the D-statistics '
