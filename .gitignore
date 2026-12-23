@@ -122,6 +122,9 @@ notes/
 # ---- manuscript supplement (built outside the pipelines) ----
 supplement_ms/
 
+# ---- manuscript figures, tables and supplementary data (reference copy) ----
+Reference_files-ms/
+
 # ---- plots/: only the scripts are tracked (outputs are rebuilt with the README commands and make_composites.R) ----
 # "<x>/plots/*" ignores the folder's contents, not the folder, so the !scripts/ exception can apply
 !genome-assembly-annotation/plots/
