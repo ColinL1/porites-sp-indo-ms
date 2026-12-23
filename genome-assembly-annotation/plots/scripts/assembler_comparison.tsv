@@ -1,0 +1,7 @@
+Assembler	Version	Settings	Contigs	Total (Mb)	Contig N50 (kb)	BUSCO anthozoa_odb12 (%): C	BUSCO anthozoa_odb12 (%): S	BUSCO anthozoa_odb12 (%): D	BUSCO anthozoa_odb12 (%): F	BUSCO anthozoa_odb12 (%): M
+Canu	r10522 (86d7d3b)	genomeSize=600m, defaults	54,647	682.4	19.1	87.4	83.9	3.4	9.8	2.8
+Raven	1.8.3	defaults	14,237	377.5	31.9	77.5	77.3	0.2	13.2	9.3
+Flye	2.9.6	--nano-hq, --meta, -g 608.7 Mb	84,194	680.3	12.9	64.9	61.7	3.2	22.4	12.7
+hifiasm	0.25.0	--ont, -l2, --hg-size 608.68m	38,407	395.9	13.1	46.9	45.5	1.4	23.1	30.0
+NextDenovo	2.5.2	genome_size=600m, read_cutoff=1k	5,053	125.6	25.7	27.3	27.2	0.1	7.5	65.3
+NECAT	0.0.1_update20200803	defaults	29	0.25	11	NA	NA	NA	NA	NA
