@@ -1,0 +1,11 @@
+species	accession	assembly name	assembly accession	source	length_bp
+Porites sp. Indonesia	this study (BioProject PRJNA1548328)	Porites_sp_v1.2	-	this study	18648
+Porites australiensis	LC605627.1	-	-	GenBank, complete mitochondrial genome	18647
+Porites cylindrica	OZ037789.1	jaPorCyli1.1	GCA_964035525.1	GenBank, mitochondrial sequence of the genome assembly	18647
+Porites divaricata	OZ038022.1	jaPorDiva4.1	GCA_964035745.1	GenBank, mitochondrial sequence of the genome assembly	18652
+Porites evermanni	CALNXI010004988.1	PEVE_v1	GCA_942486025.1	GenBank, contig of the genome assembly	18782
+Porites harrisoni	CM137701.1	PAG_UKon_Phar_v2	GCA_040938025.2	GenBank, mitochondrial sequence of the genome assembly	18639
+Porites lobata	OZ316978.1	jaPorLoba17.1	GCA_973946955.1	GenBank, mitochondrial sequence of the genome assembly	18647
+Porites lobata	NC_030186.1	-	-	RefSeq, complete mitochondrial genome	18647
+Porites lutea	OY283138.1	jaPorLute2.1	GCA_958299795.1	GenBank, mitochondrial sequence of the genome assembly	18642
+Porites rus	OZ038006.1	jaPorRusx1.1	GCA_964035705.1	GenBank, mitochondrial sequence of the genome assembly	18643

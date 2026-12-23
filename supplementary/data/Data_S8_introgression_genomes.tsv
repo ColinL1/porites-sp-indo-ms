@@ -1,0 +1,10 @@
+species	accession	assembly_name	role	minimap2_preset	aligned_variants	callable_bp
+Porites sp. Indonesia	this study (BioProject PRJNA1548328)	Porites_sp_v1.2	target	-	-	-
+Porites lobata	GCA_973946955.1	jaPorLoba17.1	parent1	asm10	5359980	222346123
+Porites harrisoni	GCA_040938025.2	PAG_UKon_Phar_v2	parent2	asm10	4067818	167307072
+Porites cylindrica	GCA_964035525.1	jaPorCyli1.1	outgroup	asm10	5519039	230511605
+Porites divaricata	GCA_964035745.1	jaPorDiva4.1	outgroup	asm20	1921208	24310719
+Porites australiensis	GCA_022179025.1	Paus_1.0	outgroup	asm10	4786270	203808760
+Porites lutea	GCF_958299795.1	jaPorLute2.1	outgroup	asm10	4153842	104055472
+Porites evermanni	GCA_942486025.1	PEVE_v1	outgroup	asm10	3219840	81374139
+Porites rus	GCA_964035705.1	jaPorRusx1.1	outgroup	asm10	4155849	103619880

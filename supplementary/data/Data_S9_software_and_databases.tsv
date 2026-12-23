@@ -1,0 +1,154 @@
+type	name	version	commit	date	container_or_source	used_in
+software	AGAT	1.7.0	-	-	quay.io/biocontainers/agat:1.7.0--pl5321hdfd78af_0	MITOGENOME_PIPELINE; STRUCTURAL_ANNOTATION; PREP_REF_ANNOTATION
+software	Barrnap	0.9	-	-	https://depot.galaxyproject.org/singularity/barrnap:0.9--hdfd78af_4	REPEATS_PIPELINE
+software	BLAST	2.17.0	-	-	quay.io/biocontainers/blast:2.17.0--h66d330f_0	ASSEMBLY_FILTERING; MITOGENOME_PIPELINE; SCREEN_ASSEMBLY
+software	BlobToolKit	4.4.4	-	-	genomehubs/blobtoolkit:4.4.4	ASSEMBLY_FILTERING; FINAL_SNAIL
+software	BRAKER4	0.5.0-beta	f087ed0	-	github.com/Gaius-Augustus/BRAKER4	STRUCTURAL_ANNOTATION
+software	BUSCO	6.1.0	-	-	quay.io/biocontainers/busco:6.1.0--pyhdfd78af_1; conda	ASSEMBLY_POLISHING; CHECKPOINT_FILTERED; CHECKPOINT_FINAL; CHECKPOINT_PURGED; INPUT_ASSEMBLY_QC; RELEASE; BUSCO_NEW
+software	Canu	master r10522 +34 commits	86d7d3b	-	conda	contig assembly
+software	Chopper	0.13.0	-	-	quay.io/biocontainers/chopper:0.13.0--h7f49ad2_0	MITOGENOME_PIPELINE; PREPROCESS_READS
+software	compleasm	0.2.9	-	-	quay.io/biocontainers/compleasm:0.2.9--pyhdfd78af_0	STRUCTURAL_ANNOTATION
+software	DIAMOND	2.2.4	-	-	quay.io/biocontainers/diamond:2.2.4--he361c42_0	ASSEMBLY_FILTERING; STRUCTURAL_ANNOTATION
+software	EDTA	2.3	-	-	oras://community.wave.seqera.io/library/edta_tir-learner:f137297b45b5e446	REPEATS_PIPELINE
+software	eggNOG-mapper	2.1.15	-	-	quay.io/biocontainers/eggnog-mapper:2.1.15--pyhdfd78af_0	FUNCTIONAL_ANNOTATION; EGGNOG_MAPPER
+software	FastQC	0.12.1	-	-	quay.io/biocontainers/fastqc:0.12.1--hdfd78af_0	PREPROCESS_READS
+software	FCS-adaptor	0.5.5	-	-	fcs-adaptor_0.5.5.sif	MITOGENOME_PIPELINE; SCREEN_ASSEMBLY
+software	FCS-GX	0.5.5	-	-	fcs-gx_0.5.5.sif	SCREEN_ASSEMBLY
+software	funannotate	1.8.17	-	-	quay.io/biocontainers/funannotate:1.8.17--pyhdfd78af_5	FUNANNOTATE_SORT; FUNCTIONAL_ANNOTATION; RELEASE; FUNANNOTATE_ANNOTATE; FUNANNOTATE_COMPARE
+software	GenomeTools	1.6.6	-	-	quay.io/biocontainers/genometools-genometools:1.6.6--py311h21ec246_1	STRUCTURAL_ANNOTATION
+software	gfastats	1.3.11	-	-	quay.io/biocontainers/gfastats:1.3.11--h077b44d_0	CHECKPOINT_FILTERED; CHECKPOINT_FINAL; CHECKPOINT_PURGED; GFASTATS_GAPFILL; INPUT_ASSEMBLY_QC
+software	gffread	0.12.7	-	-	https://depot.galaxyproject.org/singularity/gffread:0.12.7--hdcf5f25_4	STRUCTURAL_ANNOTATION; DROP_UNTRANSLATABLE; EXTRACT_PROTEINS
+software	Infernal	1.1.5	-	-	quay.io/biocontainers/infernal:1.1.5--pl5321h031d066_3	STRUCTURAL_ANNOTATION
+software	InterProScan	5.73-104.0	-	-	interpro/interproscan:5.73-104.0	FUNCTIONAL_ANNOTATION; INTERPROSCAN
+software	Liftoff	1.6.3	-	-	quay.io/biocontainers/liftoff:1.6.3--pyhdfd78af_0	MITOGENOME_PIPELINE
+software	Medaka	2.2.1	-	-	medaka-2.2.1-cuda128.sif	ASSEMBLY_POLISHING; MEDAKA_GAPFILL
+software	Medaka	2.2.2	-	-	quay.io/biocontainers/medaka:2.2.2--py312h3050eb1_0	MITOGENOME_PIPELINE
+software	Merqury	1.4.1	-	-	quay.io/biocontainers/merqury:1.4.1--hdfd78af_1	ASSEMBLY_POLISHING; MERQURY_FINAL
+software	Meryl	1.4.2	-	-	quay.io/biocontainers/merqury:1.4.1--hdfd78af_1; quay.io/biocontainers/meryl:1.4.2--hd19868c_0	ASSEMBLY_POLISHING; MERQURY_FINAL; MERYL_READ_DB
+software	minimap2	2.18	-	-	quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:836eb07132d2de763323bbd4f1083b3fdf328759-0	ASSEMBLY_FILTERING; MITOGENOME_PIPELINE
+software	minimap2	2.30	-	-	quay.io/biocontainers/purge_dups:1.2.6--h577a1d6_3; quay.io/biocontainers/ragtag:2.1.0--pyhdfd78af_2	PURGE_DUPS; RAGTAG_SCAFFOLD
+software	minimap2	2.31	-	-	oras://community.wave.seqera.io/library/tgsgapcloser_racon_util-linux:236f7f9102d6b420; introgression_tools_1.0.sif (containers/introgression_tools.def)	TGS_GAPFILL; 01 read mapping (-ax map-ont); 03 reference projection (-cx asm10/asm20, paftools.js call)
+software	MitoHiFi	3.2.3	-	-	ghcr.io/marcelauliano/mitohifi:3.2.3	MITOGENOME_PIPELINE
+software	MITOS	2.1.0	-	-	ghcr.io/marcelauliano/mitohifi:3.2.3	MITOGENOME_PIPELINE
+software	MultiQC	1.35	-	-	quay.io/biocontainers/multiqc:1.35--pyhdfd78af_1	PREPROCESS_READS; RUN_SUMMARY
+software	NanoPlot	1.47.1	-	-	quay.io/biocontainers/nanoplot:1.47.1--pyhdfd78af_0	PREPROCESS_READS
+software	NanoStat	0.1.5	-	-	quay.io/biocontainers/nanostat:0.1.5--py35_0	PREPROCESS_READS
+software	OMArk	0.5.0	-	-	quay.io/biocontainers/omark:0.5.0--pyhdfd78af_0	STRUCTURAL_ANNOTATION
+software	Phobius	1.01	-	-	quay.io/biocontainers/perl:5.32; quay.io/biocontainers/perl:5.32 (Phobius from the local licensed install)	FUNCTIONAL_ANNOTATION; PHOBIUS_RUN
+software	Porechop	0.2.4	-	-	quay.io/biocontainers/porechop:0.2.4--py311he264feb_9	PREPROCESS_READS
+software	purge_dups	1.2.6	-	-	quay.io/biocontainers/purge_dups:1.2.6--h577a1d6_3	PURGE_DUPS
+software	Python	3.12.2	-	-	quay.io/biocontainers/python:3.12	ASSEMBLY_FILTERING; ASSEMBLY_POLISHING; GAPFILL_AGP; GAPFILL_REPORT; INPUT_ASSEMBLY_QC; LENGTH_FILTER; PURGE_QC_GATE; RELEASE; REMOVE_MITO_CONTIGS; RUN_SUMMARY
+software	RagTag	2.1.0	-	-	quay.io/biocontainers/ragtag:2.1.0--pyhdfd78af_2	RAGTAG_SCAFFOLD
+software	RepeatMasker	4.2.3	-	-	quay.io/biocontainers/repeatmodeler:2.0.8--pl5321hdfd78af_1	REPEATS_PIPELINE
+software	RepeatModeler	2.0.8	-	-	quay.io/biocontainers/repeatmodeler:2.0.8--pl5321hdfd78af_1	REPEATS_PIPELINE
+software	samtools	1.12	-	-	quay.io/biocontainers/mulled-v2-66534bcbb7031a148b13e2ad42583020b9cd25c4:836eb07132d2de763323bbd4f1083b3fdf328759-0	ASSEMBLY_FILTERING; MITOGENOME_PIPELINE
+software	samtools	1.21	-	-	quay.io/biocontainers/samtools:1.21--h96c455f_1	MITOGENOME_PIPELINE; STRUCTURAL_ANNOTATION
+software	SeqKit	2.8.2	-	-	quay.io/biocontainers/seqkit:2.8.2--h9ee0642_0	ASSEMBLY_FILTERING; READS_TO_FASTA; 10 mitogenome sequences
+software	Snakemake	9.8.2	-	-	conda	STRUCTURAL_ANNOTATION
+software	STAR	2.7.11b	-	-	quay.io/biocontainers/star:2.7.11b--h5ca1c30_8	STRUCTURAL_ANNOTATION
+software	StringTie	3.0.3	-	-	quay.io/biocontainers/stringtie:3.0.3--h29c0135_0	STRUCTURAL_ANNOTATION
+software	table2asn	1.29.324	-	-	NCBI binary	RELEASE
+software	TGS-GapCloser	1.2.1	-	-	oras://community.wave.seqera.io/library/tgsgapcloser_racon_util-linux:236f7f9102d6b420	TGS_GAPFILL
+software	Trimmomatic	0.41	-	-	quay.io/biocontainers/trimmomatic:0.41--hdfd78af_0	STRUCTURAL_ANNOTATION
+software	tRNAscan-SE	2.0.13	-	-	quay.io/biocontainers/trnascan-se:2.0.13--pl5321hab16a5f_0	STRUCTURAL_ANNOTATION
+software	VSEARCH	2.31.0	-	-	quay.io/biocontainers/vsearch:2.31.0--hd2be7a0_0	REPEATS_PIPELINE
+software (BRAKER4)	AGAT	1.4.1	-	-	docker://quay.io/biocontainers/agat:1.4.1--pl5321hdfd78af_0	BRAKER4
+software (BRAKER4)	AUGUSTUS	3.5.0	220e5a6	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+software (BRAKER4)	BUSCO	6.0.0	-	-	docker://ezlabgva/busco:v6.0.0_cv1	BRAKER4
+software (BRAKER4)	compleasm	0.2.8	-	-	docker://teambraker/braker3:v3.1.1; docker://ezlabgva/busco:v6.0.0_cv1	BRAKER4
+software (BRAKER4)	DIAMOND	2.0.15	-	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+software (BRAKER4)	GeneMark-ETP	-	aacc025	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+software (BRAKER4)	miniprot	0.12	-	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+software (BRAKER4)	StringTie	2.2.1	-	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+software (BRAKER4)	TSEBRA	-	23ef205	-	docker://teambraker/braker3:v3.1.1	BRAKER4
+database / reference	FCS-GX database	-	-	2023-01-24	NCBI	FCS-GX
+database / reference	UniVec_Core	10.0	-	2017-05-22	NCBI	VecScreen
+database / reference	NCBI core_nt	-	-	2026-11	NCBI	BLASTn, BlobToolKit
+database / reference	NCBI new_taxdump	-	-	2026-11	NCBI	BlobToolKit
+database / reference	UniProt Reference Proteomes	2025_01	-	2025-02-05	UniProt	DIAMOND blastx, BlobToolKit
+database / reference	BUSCO lineage anthozoa	odb12	-	2026-05-22	busco-data.ezlab.org (OrthoDB 12.1, 3649 genes)	BUSCO, compleasm; BUSCO_NEW and the reference BUSCO runs
+database / reference	BUSCO lineage alveolata	odb12	-	2026-05-22	busco-data.ezlab.org	BUSCO symbiont bin
+database / reference	BUSCO lineage metazoa	odb9	-	2016-02-13	funannotate setup	funannotate annotate (--busco_db metazoa)
+database / reference	OrthoDB Metazoa partition	11	-	-	bioinf.uni-greifswald.de/bioinf/partitioned_odb11	BRAKER4
+database / reference	Porites evermanni proteome	GCA_942486025.1	-	-	NCBI	gap-fusion split, isoform filter
+database / reference	Porites harrisoni proteome	GCA_040938025.2	-	-	NCBI	gap-fusion split, isoform filter
+database / reference	Porites lobata proteome	GCA_942486035.1	-	-	NCBI	gap-fusion split, isoform filter
+database / reference	Porites lutea proteome	GCF_958299795.1	-	-	NCBI	gap-fusion split, isoform filter
+database / reference	OMAmer 2.1.0 Metazoa database	All.May2026	-	2026-05	OMA browser	OMArk
+database / reference	Rfam	15.0	-	-	Rfam	Infernal cmscan
+database / reference	Dfam partitions 0, 16	3.9	-	-	Dfam	RepeatModeler, RepeatMasker
+database / reference	eggNOG database	5.0.2	-	-	eggNOG	eggNOG-mapper (EGGNOG_MAPPER)
+database / reference	InterPro	104.0	-	-	EMBL-EBI	InterProScan
+database / reference	funannotate DB: merops	12.0	-	2017-10-04	funannotate setup	funannotate annotate
+database / reference	funannotate DB: uniprot	2024_06	-	2024-11-27	funannotate setup	funannotate annotate
+database / reference	funannotate DB: dbCAN	13.0	-	2024-08-14	funannotate setup	funannotate annotate
+database / reference	funannotate DB: pfam	37.1	-	2024-10	funannotate setup	funannotate annotate
+database / reference	funannotate DB: repeats	1.0	-	2025-01-15	funannotate setup	funannotate annotate
+database / reference	funannotate DB: go	-	-	2024-11-03	funannotate setup	funannotate annotate and compare; figure (GO depth)
+database / reference	funannotate DB: mibig	1.4	-	2025-01-15	funannotate setup	funannotate annotate
+database / reference	funannotate DB: interpro	103.0	-	2024-11-28	funannotate setup	funannotate annotate
+database / reference	funannotate DB: busco_outgroups	1.0	-	2025-01-15	funannotate setup	funannotate annotate
+database / reference	funannotate DB: gene2product	1.94	-	2024-07-07	funannotate setup	funannotate annotate
+database / reference	UniProtKB/Swiss-Prot (product-name curation)	2026_04	-	-	UniProt REST API	product-name curation
+database / reference	MITOS reference refseq89m	RefSeq 89	-	-	Zenodo 4284483	MITOS2
+database / reference	Porites lobata assembly	GCA_973946955.1	-	-	NCBI	RagTag
+database / reference	Porites lutea mitogenome	NC_029695.1	-	-	NCBI	MitoHiFi; Liftoff
+database / reference	Illumina TruSeq adapters	-	-	-	Illumina	Trimmomatic
+database / reference	InterProScan member DB: CDD	3.21	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: COILS	2.2.1	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: FUNFAM	4.3.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: GENE3D	4.3.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: HAMAP	2023_05	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: MOBIDB_LITE	4.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: NCBIFAM	17.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PANTHER	19.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PFAM	37.2	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PIRSF	3.10	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PIRSR	2023_05	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PRINTS	42.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PROSITE_PATTERNS	2023_05	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: PROSITE_PROFILES	2023_05	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: SFLD	4	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: SMART	9.0	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+database / reference	InterProScan member DB: SUPERFAMILY	1.75	-	-	InterProScan 5.73-104.0 data	INTERPROSCAN
+software	MAFFT	7.526	-	-	conda	ALIGN_TRIM (--auto)
+software	trimAl	1.5.1	-	-	conda	ALIGN_TRIM (-automated1)
+software	AMAS	1.0	-	-	conda	CONCAT_TREE (concatenation)
+software	IQ-TREE	3.1.3	-	-	conda; quay.io/biocontainers/iqtree:3.1.3--h8471819_0	CONCAT_TREE (-m MFP -bb 1000 -alrt 1000); GENE_TREES (-S, -m MFP); 10 mitogenome tree (-m MFP -B 1000 -seed 1)
+software	ASTRAL-IV (ASTER)	1.25.4.8	-	-	conda	ASTRAL (-u 2, rooted on A. muricata)
+software	R	4.4.3	-	-	conda	figures
+software	R package ape	5.8.1	-	-	conda	figures
+software	R package cowplot	1.2.0	-	-	conda	figures
+software	R package dplyr	1.2.0	-	-	conda	figures
+software	R package forcats	1.0.1	-	-	conda	figures
+software	R package ggplot2	4.0.2	-	-	conda	figures
+software	R package patchwork	1.3.2	-	-	conda	figures
+software	R package readr	2.1.6	-	-	conda	figures
+software	R package stringr	1.6.0	-	-	conda	figures
+software	R package tidyr	1.3.2	-	-	conda	figures
+software	samtools	1.24	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	00 scaffold set; 01 read mapping
+software	bcftools	1.24	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	01 SNV filtering; 05, 08, 09 joint VCFs
+software	Clair3	2.0.3	-	-	quay.io/biocontainers/clair3:2.0.3--py311hbc58adc_0	01 SNV calling (model r1041_e82_400bps_sup_v520)
+software	mosdepth	0.3.14	-	-	quay.io/biocontainers/mosdepth:0.3.14--h87be163_2	01 read depth
+software	WhatsHap	2.8	-	-	quay.io/biocontainers/whatshap:2.8--py311he264feb_0	02 phasing, stats, haplotag
+software	pysam	0.24.1	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	04 ancestry painting
+software	Dsuite	a547f99	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	05 D-statistics (Dtrios)
+software	genomics_general	3924344	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	06, 07 parseVCF.py
+software	Twisst	a5e1003	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	06, 07 topology weighting
+software	FastTree	2.2.0	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	07 ML window trees (-nt -gtr)
+software	HyDe (phyde)	1.0.2	-	-	introgression_tools_1.0.sif (containers/introgression_tools.def)	08 hybridization test
+software	PLINK 2	2.0.0a6.9	-	-	quay.io/biocontainers/plink2:2.0.0a.6.9--h9948957_0	09 genotype filtering
+software	ADMIXTURE	1.3.0	-	-	quay.io/biocontainers/admixture:1.3.0--0	09 ancestry proportions (K = 2 to 5, --cv)
+software	MAFFT	7.525	-	-	quay.io/biocontainers/mafft:7.525--h031d066_1	10 mitogenome alignment (--auto --adjustdirection)
+software	R package ggrepel	0.9.6	-	-	conda	figures
+software	R package ggtree	3.14.0	-	-	conda	figures
+software	NCBI Datasets CLI	18.39.0	-	-	docker.io/staphb/ncbi-datasets:18.39.0	NCBI_DOWNLOAD
+software	HMMER	3.4	-	-	funannotate container	funannotate annotate (Pfam, dbCAN)
+software	DIAMOND	2.1.13	-	-	funannotate container	funannotate annotate (UniProt, MEROPS)
+software	ProteinOrtho	6.3.6	-	-	funannotate container	funannotate compare (orthogroups, without -synteny)
+software	GOATOOLS	1.5.2	-	-	funannotate container	funannotate compare (GO enrichment, find_enrichment.py)
+software	R package gridExtra	2.3	-	-	conda	figures
+software	GenomeScope2	2.1.0	-	-	quay.io/biocontainers/genomescope2:2.1.0--py313r44hdfd78af_0	k-mer spectrum
+software	PRANK	170427	-	-	quay.io/biocontainers/prank:170427--h9948957_1	marker alignments (-DNA +F -once)
+software	RAxML-NG	1.2.2	-	-	quay.io/biocontainers/raxml-ng:1.2.2--h6747034_2	marker gene trees (GTR+G, 1,000 bootstraps)
+software	R package phangorn	2.12.1	-	-	community.wave.seqera.io/library/r-base_r-ape_r-phytools_r-phangorn:be3443325fe730fa	NeighborNet

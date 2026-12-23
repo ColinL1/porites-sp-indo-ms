@@ -1,0 +1,17 @@
+species	accession	assembly_name	assembly_level	busco_version	busco_lineage	busco_C	busco_S	busco_D	busco_F	busco_M	busco_n
+Porites sp. Indonesia	this study (BioProject PRJNA1548328)	Porites_sp_v1.2	Scaffold	6.1.0	anthozoa_odb12	97.8	96.7	1.1	1.5	0.7	3649
+Acropora muricata	GCA_036669905.1	ASM3666990v1	Chromosome	6.1.0	anthozoa_odb12	99.6	95.8	3.9	0.1	0.2	3649
+Porites australiensis	GCA_022179025.1	Paus_1.0	Scaffold	6.1.0	anthozoa_odb12	94.3	92.7	1.6	4.2	1.5	3649
+Porites cylindrica	GCA_964035525.1	jaPorCyli1.1	Chromosome	6.1.0	anthozoa_odb12	99.8	99.4	0.5	0.1	0.1	3649
+Porites cylindrica	GCA_964035495.1	jaPorCyli1.1 alternate haplotype	Scaffold	6.1.0	anthozoa_odb12	93.7	92.2	1.5	1.8	4.6	3649
+Porites divaricata	GCA_038088405.1	ASM3808840v1	Contig	6.1.0	anthozoa_odb12	99.8	98.7	1.1	0.1	0.1	3649
+Porites divaricata	GCA_964035745.1	jaPorDiva4.1	Chromosome	6.1.0	anthozoa_odb12	99.8	98.7	1.2	0.1	0.1	3649
+Porites divaricata	GCA_964035725.1	jaPorDiva4.1 alternate haplotype	Contig	6.1.0	anthozoa_odb12	83.9	81.0	2.9	2.2	13.8	3649
+Porites evermanni	GCA_942486025.1	PEVE_v1	Scaffold	6.1.0	anthozoa_odb12	98.1	92.8	5.2	1.6	0.4	3649
+Porites harrisoni	GCA_040938025.2	PAG_UKon_Phar_v2	Contig	6.1.0	anthozoa_odb12	83.8	72.2	11.5	0.5	15.7	3649
+Porites lobata	GCA_973946955.1	jaPorLoba17.1	Chromosome	6.1.0	anthozoa_odb12	94.3	86.0	8.3	1.3	4.5	3649
+Porites lobata	GCA_942486035.1	PLOB_v1	Contig	6.1.0	anthozoa_odb12	99.8	98.7	1.1	0.2	0.1	3649
+Porites lutea	GCF_958299795.1	jaPorLute2.1	Chromosome	6.1.0	anthozoa_odb12	99.4	98.8	0.5	0.1	0.5	3649
+Porites lutea	GCA_958299805.1	jaPorLute2.1 alternate haplotype	Scaffold	6.1.0	anthozoa_odb12	99.5	98.4	1.1	0.2	0.3	3649
+Porites rus	GCA_964035695.1	jaPorRusx1.1 alternate haplotype	Scaffold	6.1.0	anthozoa_odb12	96.4	90.5	5.9	1.5	2.2	3649
+Porites rus	GCA_964035705.1	jaPorRusx1.1	Chromosome	6.1.0	anthozoa_odb12	99.6	99.1	0.5	0.1	0.3	3649
