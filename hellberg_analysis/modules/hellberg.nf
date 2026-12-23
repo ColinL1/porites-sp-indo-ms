@@ -108,6 +108,6 @@ process PLOT_HELLBERG_TREES {
     script:
     """
     TREE_OUTGROUP=${params.hellberg_outgroup} SUPPORT_NAME=bootstrap \\
-        plot_marker_trees.R ${params.name} ${meta} trees/*.treefile
+        plot_marker_trees.R ${params.name} ${meta} NONE NONE trees/*.treefile
     """
 }

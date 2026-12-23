@@ -1,6 +1,10 @@
 #!/usr/bin/env Rscript
-# Gene trees, rooted on the outgroup if it is monophyletic, else at the midpoint; support of at least 70 shown.
-# usage: [TREE_OUTGROUP=<species,...>] [SUPPORT_NAME=<name>] plot_marker_trees.R <name> <references.tsv> <treefile>...
+# Plots of the marker trees, as PDF and PNG; support of at least 70 shown.
+#   gene_tree_<locus>   gene tree, rooted on the outgroup if it is monophyletic, else at the midpoint
+#   concat_tree         tree of the concatenated loci, one tip per individual (NONE: not drawn)
+#   bpp_species_trees   best BPP species tree of each replicate, merged species joined by + (NONE: not drawn)
+# usage: [TREE_OUTGROUP=<species,...>] [SUPPORT_NAME=<name>] plot_marker_trees.R <name> <references.tsv>
+#          <concat.treefile|NONE> <bpp_species_trees.tsv|NONE> [<gene treefile>...]
 suppressPackageStartupMessages({
   library(ape)
   library(phangorn)
@@ -9,7 +13,9 @@ suppressPackageStartupMessages({
 args <- commandArgs(trailingOnly = TRUE)
 name       <- args[1]
 meta       <- read.delim(args[2], colClasses = "character")
-tree_files <- args[-(1:2)]
+concat_file <- args[3]
+bpp_file    <- args[4]
+tree_files  <- args[-(1:4)]
 outgroup     <- strsplit(Sys.getenv("TREE_OUTGROUP"), ",")[[1]]
 support_name <- Sys.getenv("SUPPORT_NAME", "UFBoot")
 
@@ -35,6 +41,9 @@ target_label <- function(tips) {
   allele <- ifelse(startsWith(tips, paste0(name, "_")), paste0(" ", substring(tips, nchar(name) + 2)), "")
   paste0(pretty_name(name), allele)
 }
+
+# species colour, black for species without one
+species_colour <- function(x) ifelse(is.na(col_species[x]), "black", col_species[x])
 
 ## ---- trees
 
@@ -74,6 +83,8 @@ draw_tree <- function(tree, labels, colours, bold, title) {
   title(title, adj = 0, cex.main = 0.95)
 }
 
+tree_height <- function(n_tips) max(4, 0.12 * n_tips + 1)
+
 save_plot <- function(stem, width, height, draw) {
   cairo_pdf(paste0(stem, ".pdf"), width = width, height = height)
   draw()
@@ -90,13 +101,60 @@ for (file in tree_files) {
   rooted <- read_rooted(file)
   tips   <- rooted$tree$tip.label
   is_new <- startsWith(tips, paste0(name, "_"))
-  tip_meta <- meta[match(tips, meta$id), ]
+  row      <- match(sub("^D_", "", tips), meta$id)   # IDs with or without the D_ prefix
+  tip_meta <- meta[ifelse(is.na(row), match(tips, meta$id), row), ]
 
   labels <- ifelse(is_new, target_label(tips),
                    sprintf("P. %s  %s  %s %s", tip_meta$species, tips, source_names[tip_meta$source], tip_meta$allele))
-  colours <- ifelse(is_new, col_new, col_species[tip_meta$species])
+  colours <- ifelse(is_new, col_new, species_colour(tip_meta$species))
   title <- sprintf("%s gene tree (%d sequences; %s; %s >= %d)", locus, length(tips), rooted$root_text,
                    support_name, min_support)
-  save_plot(paste0("gene_tree_", locus), width = 8, height = max(4, 0.12 * length(tips) + 1),
+  save_plot(paste0("gene_tree_", locus), width = 8, height = tree_height(length(tips)),
             function() draw_tree(rooted$tree, labels, colours, is_new, title))
+}
+
+## ---- concatenated tree
+
+if (concat_file != "NONE") {
+  tree <- read_rooted(concat_file)$tree
+  tip_species <- sub("__.*", "", tree$tip.label)   # tips: <species>__<individual>
+  individual  <- sub("^[A-Za-z]+[0-9]{4}_", "", sub(".*?__", "", tree$tip.label))
+  is_new  <- tip_species == "target"
+  labels  <- ifelse(is_new, target_label(name), sprintf("P. %s  %s", tip_species, individual))
+  colours <- ifelse(is_new, col_new, species_colour(tip_species))
+  title <- sprintf("Concatenated BPP loci, partitioned ML (%d individuals; midpoint root; UFBoot >= %d)",
+                   Ntip(tree), min_support)
+  save_plot("concat_tree", width = 8, height = tree_height(Ntip(tree)),
+            function() draw_tree(tree, labels, colours, is_new, title))
+}
+
+## ---- BPP species trees
+
+# "a+b+c+d" -> three names per line
+wrap_merged <- function(label) {
+  parts <- strsplit(label, "+", fixed = TRUE)[[1]]
+  lines <- sapply(split(parts, ceiling(seq_along(parts) / 3)), paste, collapse = " + ")
+  paste(lines, collapse = " +\n")
+}
+
+draw_bpp_tree <- function(replicate) {
+  tree   <- read.tree(text = replicate$tree)
+  is_new <- tree$tip.label == "target"
+  tree$tip.label <- ifelse(is_new, target_label(name), sapply(tree$tip.label, wrap_merged))
+  par(mar = c(0.5, 0.5, 2, 0.5))
+  plot(tree, use.edge.length = FALSE, cex = 0.75, font = 3, tip.color = ifelse(is_new, col_new, "black"),
+       x.lim = c(0, 2.1 * max(node.depth(tree))), y.lim = c(0.2, Ntip(tree) + 0.3), label.offset = 0.15,
+       edge.width = 1.5)
+  title(sprintf("%s: best model, posterior %.2f (%s species)", replicate$replicate, as.numeric(replicate$posterior),
+                replicate$n_species), adj = 0, cex.main = 0.85)
+}
+
+replicates <- if (bpp_file != "NONE") read.delim(bpp_file, colClasses = "character") else data.frame()
+if (nrow(replicates) > 0) {
+  n_cols <- min(nrow(replicates), 2)
+  n_rows <- ceiling(nrow(replicates) / 2)
+  save_plot("bpp_species_trees", width = 5 * n_cols, height = 4.2 * n_rows, function() {
+    par(mfrow = c(n_rows, n_cols))
+    for (i in seq_len(nrow(replicates))) draw_bpp_tree(replicates[i, ])
+  })
 }
