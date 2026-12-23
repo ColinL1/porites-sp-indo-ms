@@ -55,18 +55,18 @@ You need [Nextflow](https://www.nextflow.io/) 25.10 or later, [Apptainer](https:
 2. Run the pipeline of an analysis, as described in its README.
 3. Create the conda environments in `shared/envs/` and run the figure commands of that README.
 
-## Manuscript figures
+## Manuscript figures and tables
 
-`shared/scripts/make_composites.R` builds the multi-panel figures into `shared/plots/`.
+The supplementary figures, tables and data are in [supplementary/](supplementary/README.md). The figures and tables of
+the main text are made with the commands in [shared/README.md](shared/README.md):
 
-| Figure | File | Panels from |
+| | File | Made from |
 | --- | --- | --- |
-| 1 | `shared/plots/composite_1a` | genome-assembly-annotation |
-| 2 | `shared/plots/composite_3d` | hellberg_analysis (A), species_tree (B) |
-| 3 | `shared/plots/composite_4` | introgression |
-| S1 | `genome-assembly-annotation/plots/supplement/genomescope` | genome-assembly-annotation |
-| S2 | `genome-assembly-annotation/plots/mitogenome/mitogenome` | genome-assembly-annotation |
-| S3 | `introgression/plots/mitogenome/mitogenome` | introgression |
+| Figure 1 | `shared/figures/Figure_1_genome_assembly` | genome-assembly-annotation |
+| Figure 2 | `shared/figures/Figure_2_phylogeny` | hellberg_analysis (A), species_tree (B) |
+| Figure 3 | `shared/figures/Figure_3_introgression` | introgression |
+| Table 1 | `shared/tables/Table_1_assembly` | genome-assembly-annotation |
+| Table 2 | `shared/tables/Table_2_annotation` | genome-assembly-annotation |
 
 ## Citation
 
