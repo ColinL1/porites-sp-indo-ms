@@ -5,7 +5,7 @@ Sectors: the chromosome-scale scaffolds; with --unplaced all other scaffolds joi
 Tracks, outside to inside, in windows: position, protein-coding genes, tRNA/ncRNA/rRNA, repeat coverage (each base
 counted once), GC content (windows with more than 10% ACGT). With --links the gene pairs of a table in the centre.
 
-Without arguments: the release, with unplaced scaffolds and gene pairs, in windows of 0.5 Mb.
+Without arguments: the chromosome-scale scaffolds of the release, with gene pairs, in windows of 0.5 Mb.
 Outputs: <out prefix>.png, .pdf, and .tsv with the values per window
 env: porites-sp-indo-ms
 """
@@ -45,7 +45,7 @@ if not arguments:
     name = 'Porites_sp._Indonesia_ID_GA_Por_15'
     arguments = [style_file, f'{release}/genome/{name}.scaffolds.fa', f'{release}/annotation/{name}.gff3',
                  f'{release}/repeats/repeats.gff3', '14', 'plots/genome_circos/genome_circos',
-                 '--window', '500000', '--unplaced', '--links', f'{release}/annotation/extra/possible_haplotigs.tsv']
+                 '--window', '500000', '--links', f'{release}/annotation/extra/possible_haplotigs.tsv']
 args = parser.parse_args(arguments)
 
 colours = fig_style.load(args.style)['col']
