@@ -1,0 +1,16 @@
+accession	species	assembly_name	assembly_level
+GCA_036669905.1	Acropora muricata	ASM3666990v1	Chromosome
+GCA_022179025.1	Porites australiensis	Paus_1.0	Scaffold
+GCA_964035525.1	Porites cylindrica	jaPorCyli1.1	Chromosome
+GCA_964035495.1	Porites cylindrica	jaPorCyli1.1 alternate haplotype	Scaffold
+GCA_038088405.1	Porites divaricata	ASM3808840v1	Contig
+GCA_964035745.1	Porites divaricata	jaPorDiva4.1	Chromosome
+GCA_964035725.1	Porites divaricata	jaPorDiva4.1 alternate haplotype	Contig
+GCA_942486025.1	Porites evermanni	PEVE_v1	Scaffold
+GCA_040938025.2	Porites harrisoni	PAG_UKon_Phar_v2	Contig
+GCA_973946955.1	Porites lobata	jaPorLoba17.1	Chromosome
+GCA_942486035.1	Porites lobata	PLOB_v1	Contig
+GCF_958299795.1	Porites lutea	jaPorLute2.1	Chromosome
+GCA_958299805.1	Porites lutea	jaPorLute2.1 alternate haplotype	Scaffold
+GCA_964035695.1	Porites rus	jaPorRusx1.1 alternate haplotype	Scaffold
+GCA_964035705.1	Porites rus	jaPorRusx1.1	Chromosome
