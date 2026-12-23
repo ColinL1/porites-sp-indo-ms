@@ -1,12 +1,13 @@
 #!/usr/bin/env Rscript
 # PCA (PC1, PC2) and ADMIXTURE (K = 2 to 5) of the genomes.
 # usage: pca_admixture.R <results dir> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "setup_introgression.R"))
 suppressPackageStartupMessages(library(ggrepel))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2_nf", prefix = "plots/pca_admixture/pca_admixture")
 pca_dir <- file.path(args[1], "09_pca_admixture")
 prefix  <- args[2]
 

@@ -2,11 +2,21 @@
 # NeighborNet of the POFAD distances, points coloured by species, only the new assembly labelled.
 # usage: pofad_network.R <layout prefix of network_layout.R> <pofad_individuals.tsv> <out prefix> [rotation in degrees]
 #                        [legend corner: topleft, topright or bottomright] [legend columns]
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run, with network_layout.R
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) == 0) {
+  pofad  <- "hellberg/results/Porites_sp_v1_2/06_pofad/all_loci/all_loci"
+  prefix <- "plots/pofad_network/pofad_network_all"
+  figure_args(file.path(pofad, "pofad_standardized.tsv"), prefix = prefix)
+  status <- system2(file.path(R.home("bin"), "Rscript"),
+                    c("plots/scripts/network_layout.R", file.path(pofad, "pofad_standardized.tsv"), prefix))
+  if (status != 0) stop("network_layout.R failed")
+  args <- c(prefix, file.path(pofad, "pofad_individuals.tsv"), prefix)
+}
 layout_prefix    <- args[1]
 individuals_file <- args[2]
 prefix           <- args[3]

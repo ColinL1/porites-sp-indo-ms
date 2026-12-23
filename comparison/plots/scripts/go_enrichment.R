@@ -4,11 +4,20 @@
 #   B  genome x term: colour = log2 fold enrichment, size = genes; only terms of at least the minimum depth, without
 #      parent terms that add nothing to their descendants
 # usage: go_enrichment.R <funannotate_compare dir> <out prefix> <go.obo> [min depth, default 3]
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run; downloads go.obo
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) == 0) {
+  args <- c(figure_args("results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare",
+                        prefix = "plots/go_enrichment/go_enrichment"), "plots/data/go_2024-11-03.obo")
+  if (!file.exists(args[3])) {
+    dir.create("plots/data", showWarnings = FALSE)
+    download.file("https://release.geneontology.org/2024-11-03/ontology/go.obo", args[3], quiet = TRUE)
+  }
+}
 compare_dir <- args[1]
 prefix      <- args[2]
 obo_file    <- args[3]

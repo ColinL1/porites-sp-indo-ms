@@ -2,12 +2,13 @@
 # Mitogenome tree rooted on P. divaricata; branches with bootstrap support below 50 are collapsed, and the branch
 # to the outgroup is shortened.
 # usage: mitogenome.R <results dir> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "setup_introgression.R"))
 suppressPackageStartupMessages(library(ape))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2_nf", prefix = "plots/mitogenome/mitogenome")
 mito_dir <- file.path(args[1], "10_mitogenome")
 prefix   <- args[2]
 

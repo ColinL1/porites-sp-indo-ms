@@ -1,11 +1,24 @@
 #!/usr/bin/env Rscript
 # Extrinsic evidence of the gene models, and OMArk completeness and consistency of the proteome, as 100% bars.
 # usage: gene_support.R <release.gff3> <OMArk .sum> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the release; runs OMArk (omark_release.sh) when needed
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) == 0) {
+  annotation <- "../data/results_v1.2/release_curation/Porites_sp_v1.2/annotation/Porites_sp._Indonesia_ID_GA_Por_15"
+  args <- figure_args(paste0(annotation, ".gff3"), prefix = "plots/gene_support/gene_support")
+  omark_dir  <- "plots/annotation_qc/omark_release"
+  omark_file <- file.path(omark_dir, "omark_out/proteins.sum")
+  if (!file.exists(omark_file)) {
+    status <- system2("bash", c("plots/scripts/omark_release.sh", paste0(annotation, ".proteins.fa"), args[1],
+                                "../data/GenomeMaker/config/omamer/Metazoa.h5", omark_dir))
+    if (status != 0) stop("omark_release.sh failed")
+  }
+  args <- c(args[1], omark_file, args[2])
+}
 gff_file   <- args[1]
 omark_file <- args[2]
 prefix     <- args[3]

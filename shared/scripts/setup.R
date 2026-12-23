@@ -1,5 +1,5 @@
 # Names, colours, font and plot functions of all figure scripts; every figure script sources this file.
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 suppressPackageStartupMessages({
   library(ggplot2)
   library(dplyr)
@@ -185,6 +185,20 @@ theme_fig <- function(base_size = 9) {
           legend.text = element_text(size = 7))
 }
 
+## ================================================================ arguments
+
+# arguments of a figure script. Without any: the standard files of the analysis, as paths from its folder; `prefix` is
+# the output, everything else with a "/" has to exist.
+figure_args <- function(..., prefix, args = commandArgs(trailingOnly = TRUE)) {
+  if (length(args) > 0) return(args)
+  setwd(file.path(script_dir, "..", ".."))
+  inputs  <- c(...)
+  missing <- inputs[grepl("/", inputs) & !file.exists(inputs)]
+  if (length(missing) > 0) stop("not found, run the pipeline first: ", paste(missing, collapse = ", "), call. = FALSE)
+  dir.create(dirname(prefix), recursive = TRUE, showWarnings = FALSE)
+  c(inputs, prefix)
+}
+
 ## ================================================================ output
 
 # fontconfig file that adds `font_dir` to the fonts of the system
@@ -223,7 +237,7 @@ save_fig <- function(fig, prefix, width, height) {
     env <- paste0("FONTCONFIG_FILE=", conf)
   }
   rsvg <- Sys.which("rsvg-convert")
-  if (!nzchar(rsvg)) stop("rsvg-convert not found (conda env r_env_DESeq2 has it)")
+  if (!nzchar(rsvg)) stop("rsvg-convert not found (conda env porites-sp-indo-ms has it)")
   status <- system2(rsvg, c("-f", "pdf", "-o", shQuote(paste0(prefix, ".pdf")), shQuote(svg)), env = env,
                     stderr = FALSE)
   if (status != 0) stop("rsvg-convert failed for ", prefix)

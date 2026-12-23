@@ -1,11 +1,13 @@
 #!/usr/bin/env Rscript
 # UpSet plot of the orthogroups shared between genomes, with the total per genome.
 # usage: orthology_upset.R <funannotate_compare dir> <out prefix> [number of sets, default 20]
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare",
+                    prefix = "plots/orthology/orthology_upset")
 compare_dir <- args[1]
 prefix      <- args[2]
 n_top       <- if (length(args) >= 3) as.integer(args[3]) else 20L

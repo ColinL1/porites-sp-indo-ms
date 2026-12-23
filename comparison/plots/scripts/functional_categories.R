@@ -2,11 +2,13 @@
 # Functional categories of the Porites genomes as a heatmap: COG, CAZy, MEROPS, secreted proteins and transcription
 # factors. Colour: value relative to the median of the Porites in the row.
 # usage: functional_categories.R <funannotate_compare dir> <out prefix> [min TF count, default 10]
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare",
+                    prefix = "plots/functional_categories/functional_categories")
 compare_dir  <- args[1]
 prefix       <- args[2]
 min_tf_count <- if (length(args) >= 3) as.numeric(args[3]) else 10

@@ -1,11 +1,18 @@
 #!/usr/bin/env Rscript
 # Protein domains whose count in the new assembly differs most from the other Porites, as a heatmap of counts.
 # usage: domain_counts.R <results csv> <out prefix> [top N per direction, default 15] [min count, default 10]
-# env: r_env_DESeq2
+#        domain_counts.R pfam | interpro   (the standard files of the pipeline run)
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) == 0) stop("usage: domain_counts.R pfam | interpro")
+if (length(args) == 1) {
+  counts <- c(pfam = "pfam/pfam.results.csv", interpro = "interpro/interproscan.results.csv")[[args]]
+  args   <- figure_args(file.path("results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare", counts),
+                        prefix = paste0("plots/domains/", args, "_domains"), args = character())
+}
 counts_csv <- args[1]   # pfam.results.csv or interproscan.results.csv of funannotate compare
 prefix     <- args[2]
 n_top      <- if (length(args) >= 3) as.integer(args[3]) else 15L

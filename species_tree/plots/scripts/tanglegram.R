@@ -1,12 +1,20 @@
 #!/usr/bin/env Rscript
 # ASTRAL species tree against the concatenated ML tree.
 # usage: tanglegram.R <astral .tre> <concat .treefile> <outgroup> <prefix> [phylogram] [quartets]
-# env: r_env_DESeq2
+#        tanglegram.R [large | small]   (the standard files of the pipeline run)
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) <= 1) {
+  taxon_set <- if (length(args) == 1) args else "large"
+  args <- figure_args(gsub("SET", taxon_set, "results/Porites_sp_v1_2/06_astral/SET/SET_astral.tre"),
+                      gsub("SET", taxon_set, "results/Porites_sp_v1_2/04_concat/SET/SET_concat.treefile"),
+                      "Amuricata_GCA_036669905.1",
+                      prefix = paste0("plots/tanglegram/tanglegram_", taxon_set), args = character())
+}
 astral_file <- args[1]
 concat_file <- args[2]
 outgroup    <- args[3]

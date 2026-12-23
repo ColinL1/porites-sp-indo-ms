@@ -4,8 +4,9 @@
 Tracks, outside to inside: genes (CDS as arrows, the intron of a split gene as a line; rRNA and tRNA as blocks),
 position, GC content as deviation from the mean, GC skew (G - C) / (G + C).
 
+Without arguments: the mitogenome of the release.
 Outputs: <out prefix>.png, .pdf, and .tsv with the features drawn
-env: VTK2026_Annotate
+env: porites-sp-indo-ms
 """
 import argparse
 import os
@@ -31,7 +32,12 @@ parser.add_argument('style', help='style.json of style_json.R')
 parser.add_argument('fasta', help='mitogenome')
 parser.add_argument('gff', help='annotation of the mitogenome')
 parser.add_argument('prefix', help='out prefix')
-args = parser.parse_args()
+arguments = sys.argv[1:]
+if not arguments:
+    style_file, release = fig_style.standard_files('plots/mitogenome')
+    arguments = [style_file, f'{release}/mitogenome/mitogenome.fasta', f'{release}/mitogenome/mitogenome.liftoff.gff3',
+                 'plots/mitogenome/mitogenome']
+args = parser.parse_args(arguments)
 
 colours = fig_style.load(args.style)['col']
 group_colours = colours['mito']

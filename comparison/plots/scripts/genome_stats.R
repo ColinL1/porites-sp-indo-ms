@@ -2,11 +2,13 @@
 # Tables of the assembly and annotation statistics of the Porites genomes: raw values (.tsv), Markdown with the genomes
 # as columns (_table.md) or as rows (_table_transposed.md), and the titles and footnotes of the two Markdown tables.
 # usage: genome_stats.R <funannotate_compare dir> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2-no-synt/04_compare/funannotate_compare",
+                    prefix = "plots/genome_stats/genome_stats")
 compare_dir <- args[1]
 prefix      <- args[2]
 

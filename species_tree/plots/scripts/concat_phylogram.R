@@ -1,12 +1,19 @@
 #!/usr/bin/env Rscript
 # Concatenated ML tree with branch lengths.
 # usage: concat_phylogram.R <concat .treefile> <outgroup> <prefix> [tree width in inches]
-# env: r_env_DESeq2
+#        concat_phylogram.R [large | small]   (the standard files of the pipeline run)
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) <= 1) {
+  taxon_set <- if (length(args) == 1) args else "large"
+  args <- figure_args(gsub("SET", taxon_set, "results/Porites_sp_v1_2/04_concat/SET/SET_concat.treefile"),
+                      "Amuricata_GCA_036669905.1",
+                      prefix = paste0("plots/concat_phylogram/concat_phylogram_", taxon_set), args = character())
+}
 tree_file  <- args[1]
 outgroup   <- args[2]
 prefix     <- args[3]

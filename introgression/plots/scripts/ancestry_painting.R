@@ -2,11 +2,12 @@
 # Ancestry along the genome: share of diagnostic sites homozygous for P. lobata, heterozygous, or homozygous for
 # P. harrisoni, in 1 Mb bins.
 # usage: ancestry_painting.R <results dir> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "setup_introgression.R"))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2_nf", prefix = "plots/ancestry_painting/ancestry_painting")
 results <- args[1]
 prefix  <- args[2]
 

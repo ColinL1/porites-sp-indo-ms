@@ -2,11 +2,12 @@
 # Twisst topology weights: A difference T1 - T2 along the genome (outgroup P. lutea), B mean weights per outgroup and
 # over the robustness grid. T1 = new genome with P. lobata, T2 = new genome with P. harrisoni, T3 = species tree.
 # usage: twisst.R <results dir> <out prefix>
-# env: r_env_DESeq2
+#        without arguments: the standard files of the pipeline run
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "setup_introgression.R"))
 
-args <- commandArgs(trailingOnly = TRUE)
+args <- figure_args("results/Porites_sp_v1_2_nf", prefix = "plots/twisst/twisst")
 results <- args[1]
 prefix  <- args[2]
 

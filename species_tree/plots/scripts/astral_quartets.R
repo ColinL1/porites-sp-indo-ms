@@ -1,12 +1,19 @@
 #!/usr/bin/env Rscript
 # ASTRAL species tree with quartet-support pies.
 # usage: astral_quartets.R <astral .tre> <outgroup> <prefix> [tree width in inches] [pp_only]
-# env: r_env_DESeq2
+#        astral_quartets.R [large | small]   (the standard files of the pipeline run)
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 suppressPackageStartupMessages(library(ape))
 
 args <- commandArgs(trailingOnly = TRUE)
+if (length(args) <= 1) {
+  taxon_set <- if (length(args) == 1) args else "large"
+  args <- figure_args(gsub("SET", taxon_set, "results/Porites_sp_v1_2/06_astral/SET/SET_astral.tre"),
+                      "Amuricata_GCA_036669905.1",
+                      prefix = paste0("plots/astral_quartets/astral_quartets_", taxon_set), args = character())
+}
 tree_file  <- args[1]
 outgroup   <- args[2]
 prefix     <- args[3]

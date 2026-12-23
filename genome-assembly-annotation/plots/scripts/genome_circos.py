@@ -5,8 +5,9 @@ Sectors: the chromosome-scale scaffolds; with --unplaced all other scaffolds joi
 Tracks, outside to inside, in windows: position, protein-coding genes, tRNA/ncRNA/rRNA, repeat coverage (each base
 counted once), GC content (windows with more than 10% ACGT). With --links the gene pairs of a table in the centre.
 
+Without arguments: the release, with unplaced scaffolds and gene pairs, in windows of 0.5 Mb.
 Outputs: <out prefix>.png, .pdf, and .tsv with the values per window
-env: VTK2026_Annotate
+env: porites-sp-indo-ms
 """
 import argparse
 import os
@@ -38,7 +39,14 @@ parser.add_argument('prefix', help='out prefix')
 parser.add_argument('--window', type=int, default=1_000_000, help='bp')
 parser.add_argument('--unplaced', action='store_true')
 parser.add_argument('--links', help='possible_haplotigs.tsv of the release: pairs of near-identical genes')
-args = parser.parse_args()
+arguments = sys.argv[1:]
+if not arguments:
+    style_file, release = fig_style.standard_files('plots/genome_circos')
+    name = 'Porites_sp._Indonesia_ID_GA_Por_15'
+    arguments = [style_file, f'{release}/genome/{name}.scaffolds.fa', f'{release}/annotation/{name}.gff3',
+                 f'{release}/repeats/repeats.gff3', '14', 'plots/genome_circos/genome_circos',
+                 '--window', '500000', '--unplaced', '--links', f'{release}/annotation/extra/possible_haplotigs.tsv']
+args = parser.parse_args(arguments)
 
 colours = fig_style.load(args.style)['col']
 window = args.window
