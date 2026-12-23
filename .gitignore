@@ -29,6 +29,7 @@ null/
 data/*
 !data/README.md
 genome-assembly-annotation/*
+genome-assembly-annotation/plots/
 !genome-assembly-annotation/README.md
 !genome-assembly-annotation/porites_binac2.config
 
@@ -125,7 +126,7 @@ supplement_ms/
 # ---- manuscript figures, tables and supplementary data (reference copy) ----
 Reference_files-ms/
 
-# ---- plots/: only the scripts are tracked (outputs are rebuilt with the README commands and make_composites.R) ----
+# ---- plots/: only the scripts are tracked (outputs are rebuilt with the commands in the READMEs) ----
 # "<x>/plots/*" ignores the folder's contents, not the folder, so the !scripts/ exception can apply
 !genome-assembly-annotation/plots/
 genome-assembly-annotation/plots/*
@@ -137,8 +138,9 @@ introgression/plots/*
 species_tree/plots/*
 !species_tree/plots/scripts/
 hellberg_analysis/plots/*
-shared/plots/*
 !hellberg_analysis/plots/scripts/
+shared/figures/
+shared/tables/
 Rplots.pdf
 */Binac2-t/
 
@@ -149,8 +151,6 @@ shared/fonts/
 hellberg_analysis/*.pdf
 other
 
-# ---- Word tables for the manuscript: not tracked yet (the dedicated table scripts and their output) ----
+# ---- Word tables (made by shared/scripts/tables/tables_docx.R) ----
 *.docx
-shared/scripts/tables_docx.R
-genome-assembly-annotation/plots/scripts/tables.R
-introgression/plots/scripts/tests_table.R
+!supplementary/tables/*.docx
