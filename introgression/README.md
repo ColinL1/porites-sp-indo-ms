@@ -86,6 +86,8 @@ Result: `plots/mitogenome/mitogenome.png` and `.pdf`
 
 ### PCA and ADMIXTURE
 
+Extra analysis, not shown in the manuscript figures.
+
 ```bash
 Rscript plots/scripts/pca_admixture.R
 ```

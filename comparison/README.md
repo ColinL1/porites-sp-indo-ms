@@ -1,7 +1,7 @@
 # Comparison
 
 *Porites* sp. Indonesia against the annotated *Porites* genomes at NCBI, with *Acropora millepora* as outgroup. Every
-genome gets the same functional annotation before the comparison.
+genome gets the same functional annotation before the comparison. Extra analysis, not shown in the manuscript figures.
 
 ```mermaid
 flowchart LR
