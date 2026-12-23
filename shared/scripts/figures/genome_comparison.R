@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 # Genome comparison figure: A shared orthogroups, B GO enrichment, C COG composition; the second version adds
 # D, the assembly and annotation table.
-# usage: comparison_composite.R <funannotate_compare dir> <out prefix> <out prefix with table> <orthology .rds>
+# usage: genome_comparison.R <funannotate_compare dir> <out prefix> <out prefix with table> <orthology .rds>
 #                               <go .panels.rds> <stats table .tsv>
 # env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "setup.R"))
+source(file.path(script_dir, "..", "setup.R"))
 suppressPackageStartupMessages(library(gridExtra))
 
 args <- commandArgs(trailingOnly = TRUE)

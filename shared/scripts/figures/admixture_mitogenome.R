@@ -1,9 +1,9 @@
 #!/usr/bin/env Rscript
-# Supplementary introgression figure: A ADMIXTURE (K = 2 to 5), B mitogenome tree.
-# usage: introgression_supplement.R <out prefix> <pca_admixture .panels.rds> <mitogenome .rds>
+# ADMIXTURE and mitogenome figure: A ADMIXTURE (K = 2 to 5), B mitogenome tree.
+# usage: admixture_mitogenome.R <out prefix> <pca_admixture .panels.rds> <mitogenome .rds>
 # env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
+source(file.path(script_dir, "..", "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 prefix    <- args[1]

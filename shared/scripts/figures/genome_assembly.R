@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 # Two assembly panels side by side at equal height: colony photo, k-mer spectrum or POFAD network with the snail plot.
-# usage: assembly_composite.R photo   <photo.jpeg> <snail.png> <out prefix>
-#        assembly_composite.R network <snail.png> <network.rds> <out prefix>
-#        assembly_composite.R kmer    <genomescope plot.png> <plot.title.txt | none> <snail.png> <out prefix>
+# usage: genome_assembly.R photo   <photo.jpeg> <snail.png> <out prefix>
+#        genome_assembly.R network <snail.png> <network.rds> <out prefix>
+#        genome_assembly.R kmer    <genomescope plot.png> <plot.title.txt | none> <snail.png> <out prefix>
 # env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "setup.R"))
+source(file.path(script_dir, "..", "setup.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 mode <- args[1]

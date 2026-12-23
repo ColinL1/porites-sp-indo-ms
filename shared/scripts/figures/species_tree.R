@@ -1,10 +1,10 @@
 #!/usr/bin/env Rscript
 # Species tree figure: panel A over panel B, or over B and C side by side, each at its own size.
-# usage: species_tree_composite.R <out prefix> <A .rds> <B .rds> [C .rds]
+# usage: species_tree.R <out prefix> <A .rds> <B .rds> [C .rds]
 #        .rds: list(plot, width, height) in inches, optionally header (text) and header_x (inches)
 # env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "setup.R"))
+source(file.path(script_dir, "..", "setup.R"))
 suppressPackageStartupMessages(library(cowplot))
 
 args <- commandArgs(trailingOnly = TRUE)

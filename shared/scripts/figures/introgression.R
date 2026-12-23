@@ -1,9 +1,9 @@
 #!/usr/bin/env Rscript
 # Introgression figure: A ancestry painting, B Twisst weight difference along the genome, C mean topology weights.
-# usage: introgression_composite.R <out prefix> <ancestry .rds> <twisst .panels.rds>
+# usage: introgression.R <out prefix> <ancestry .rds> <twisst .panels.rds>
 # env: r_env_DESeq2
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
-source(file.path(script_dir, "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
+source(file.path(script_dir, "..", "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
 
 args <- commandArgs(trailingOnly = TRUE)
 prefix   <- args[1]
