@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Names, colours and font of setup.R as JSON, for the Python figure scripts (fig_style.py).
 # usage: style_json.R <out.json>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 

@@ -1,4 +1,4 @@
-name: r_env_DESeq2
+name: porites-sp-indo-ms
 channels: [conda-forge, bioconda]
 dependencies:
   - r-base=4.4.3
@@ -15,11 +15,20 @@ dependencies:
   - r-gtable=0.3.6
   - r-scales=1.4.0
   - r-ape=5.8_1
-  - bioconda::bioconductor-ggtree=3.14.0
+  - r-phangorn=2.12.1
+  - bioconductor-ggtree=3.14.0
   - r-magick=2.9.0
   - r-png=0.1_8
   - r-jsonlite=2.0.0
   - r-ragg=1.4.0
   - r-svglite=2.2.2
   - r-systemfonts=1.3.1
+  - r-textshaping=1.0.4
+  - r-flextable=0.10.4
+  - r-officer=0.7.8
   - librsvg=2.60
+  - font-ttf-roboto=3.016
+  - python=3.11
+  - matplotlib-base=3.10.8
+  - pycirclize=1.10.1
+  - openpyxl=3.1.5

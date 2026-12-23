@@ -1,6 +1,0 @@
-name: VTK2026_Annotate
-channels: [conda-forge, bioconda]
-dependencies:
-  - python=3.11
-  - matplotlib-base=3.10.8
-  - pycirclize=1.10.1

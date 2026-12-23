@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Manuscript tables with their captions in Word, one file per table.
 # usage: tables_docx.R <out dir> <table.tsv> ...
-# env: r_tables
+# env: porites-sp-indo-ms
 suppressPackageStartupMessages({
   library(flextable)
   library(officer)

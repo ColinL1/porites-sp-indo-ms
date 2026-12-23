@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Introgression figure: A ancestry painting, B Twisst weight difference along the genome, C mean topology weights.
 # usage: introgression.R <out prefix> <ancestry .rds> <twisst .panels.rds>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "..", "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
 

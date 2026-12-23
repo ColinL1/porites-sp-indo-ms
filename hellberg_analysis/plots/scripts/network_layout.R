@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # NeighborNet of a distance matrix and its 2D layout, as tables: <out prefix>.nodes.tsv and <out prefix>.edges.tsv.
 # usage: network_layout.R <pofad_standardized.tsv> <out prefix>
-# env: phylo
+# env: porites-sp-indo-ms
 suppressPackageStartupMessages({
   library(ape)
   library(phangorn)

@@ -3,7 +3,7 @@
 # usage: genome_assembly.R photo   <photo.jpeg> <snail.png> <out prefix>
 #        genome_assembly.R network <snail.png> <network.rds> <out prefix>
 #        genome_assembly.R kmer    <genomescope plot.png> <plot.title.txt | none> <snail.png> <out prefix>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "..", "setup.R"))
 

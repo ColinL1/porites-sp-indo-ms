@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Every multi-panel figure, from the panels made by the figure commands of each README, into shared/figures/.
 # usage: make_figures.R
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 setwd(file.path(script_dir, "..", "..", ".."))   # repository root
 source("shared/scripts/setup.R")

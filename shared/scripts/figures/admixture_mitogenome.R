@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # ADMIXTURE and mitogenome figure: A ADMIXTURE (K = 2 to 5), B mitogenome tree.
 # usage: admixture_mitogenome.R <out prefix> <pca_admixture .panels.rds> <mitogenome .rds>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "..", "..", "..", "introgression", "plots", "scripts", "setup_introgression.R"))
 

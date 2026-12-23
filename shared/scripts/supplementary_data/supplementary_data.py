@@ -3,7 +3,7 @@
 
 usage: supplementary_data.py <GenomeMaker folder> <out folder>
        (the GenomeMaker folder holds conf/, inputs/ and results_v1.2/)
-env: python 3 with openpyxl
+env: porites-sp-indo-ms
 """
 import csv
 import glob

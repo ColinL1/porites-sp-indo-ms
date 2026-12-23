@@ -1,5 +1,5 @@
 # Sample names, colour roles and axis functions of the introgression figures, on top of shared/scripts/setup.R.
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 intro_dir <- dirname(normalizePath(sys.frame(1)$ofile))
 source(file.path(intro_dir, "..", "..", "..", "shared", "scripts", "setup.R"))
 

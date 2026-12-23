@@ -2,7 +2,7 @@
 # Manuscript tables of the assembly and annotation, as TSV: assembly statistics (1), gene annotation (2), assemblers
 # tested (S1) and repeats (S2). Leading spaces mark subsets of the row above.
 # usage: tables.R <release dir> <out dir>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 suppressPackageStartupMessages({
   library(dplyr)

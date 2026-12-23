@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # A GenomeScope2 plot without its title area, as a figure.
 # usage: genomescope_supplement.R <GenomeScope plot.png> <out prefix> <width in inches>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "../../../shared/scripts/setup.R"))
 

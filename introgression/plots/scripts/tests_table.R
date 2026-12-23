@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Manuscript table S3, as TSV: D-statistic, f4-ratio (Dsuite) and HyDe test per outgroup.
 # usage: tests_table.R <results dir> <out dir>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "setup_introgression.R"))
 

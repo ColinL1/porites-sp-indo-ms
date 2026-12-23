@@ -3,7 +3,7 @@
 # D, the assembly and annotation table.
 # usage: genome_comparison.R <funannotate_compare dir> <out prefix> <out prefix with table> <orthology .rds>
 #                               <go .panels.rds> <stats table .tsv>
-# env: r_env_DESeq2
+# env: porites-sp-indo-ms
 script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))))
 source(file.path(script_dir, "..", "setup.R"))
 suppressPackageStartupMessages(library(gridExtra))
