@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Vector PDF of a square BlobToolKit SVG, printed by the Firefox of the BlobToolKit container.
 # usage: svg_pdf.sh <in.svg> <out.pdf> <width in inches>
-# env: singularity
+# env: Apptainer; the container is downloaded unless BTK_IMG names a local image file
 set -euo pipefail
 
 svg=$(readlink -f "$1")
 pdf=$2
 width=$3
-image=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
+image=${BTK_IMG:-docker://genomehubs/blobtoolkit:4.4.4}
 
 tmpdir=$(mktemp -d -p "$(readlink -f "$(dirname "$pdf")")" .svg_pdf.XXXX)
 trap 'rm -rf "$tmpdir"' EXIT

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # BUSCO 6.1.0 on an assembly, in genome mode with an offline lineage dataset.
 # usage: busco_stage.sh <assembly.fasta> <BUSCO database folder> <lineage> <name> <out folder> [threads, default 32]
-# env: singularity
+# env: Apptainer; the container is downloaded unless BUSCO_IMG names a local image file
 set -euo pipefail
 
 assembly=$(readlink -f "$1")
@@ -10,7 +10,7 @@ lineage=$3
 name=$4
 outdir=$5
 threads=${6:-32}
-image=${BUSCO_IMG:-$HOME/SINGULARITY_CACHE/quay.io-biocontainers-busco-6.1.0--pyhdfd78af_1.img}
+image=${BUSCO_IMG:-docker://quay.io/biocontainers/busco:6.1.0--pyhdfd78af_1}
 
 mkdir -p "$outdir"
 outdir=$(readlink -f "$outdir")

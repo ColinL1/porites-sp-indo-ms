@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A plot of the BlobToolKit viewer as SVG and PNG, with large fonts and without the "Dataset:" label.
 # usage: btk_view.sh <blobdir> <blob|cumulative|snail> <out prefix> <PNG width in pixels> [--param key=value ...]
-# env: singularity
+# env: Apptainer; the container is downloaded unless BTK_IMG names a local image file
 set -euo pipefail
 
 blobdir=$(readlink -f "$1")
@@ -10,7 +10,7 @@ prefix=$3
 width=$4
 shift 4
 params=(--param largeFonts=true "$@")
-image=${BTK_IMG:-$HOME/SINGULARITY_CACHE/genomehubs-blobtoolkit-4.4.4.img}
+image=${BTK_IMG:-docker://genomehubs/blobtoolkit:4.4.4}
 outdir=$(readlink -f "$(dirname "$prefix")")
 svg="$outdir/$(basename "$prefix").svg"
 png="$outdir/$(basename "$prefix").png"

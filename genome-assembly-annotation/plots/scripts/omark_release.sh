@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # OMArk 0.5.0 on the proteins of the release.
 # usage: omark_release.sh <proteins.fa> <annotation.gff3> <Metazoa.h5> <out folder> [threads, default 32]
-# env: singularity
+# env: Apptainer; the container is downloaded unless OMARK_IMG names a local image file
 set -euo pipefail
 
 proteins=$(readlink -f "$1")
@@ -9,7 +9,7 @@ gff=$(readlink -f "$2")
 database=$(readlink -f "$3")
 outdir=$4
 threads=${5:-32}
-image=${OMARK_IMG:-$HOME/SINGULARITY_CACHE/quay.io-biocontainers-omark-0.5.0--pyhdfd78af_0.img}
+image=${OMARK_IMG:-docker://quay.io/biocontainers/omark:0.5.0--pyhdfd78af_0}
 
 mkdir -p "$outdir"
 outdir=$(readlink -f "$outdir")
